@@ -48,9 +48,9 @@ export class MenuScene extends Phaser.Scene {
 
     const fresh = startingWallet();
     const hasProgress = save.seenIntro || save.wins > 0 || save.spent > 0 || save.inventory.owned.length > 0
-      || walletValue(save.wallet) !== walletValue(fresh) || walletValue(save.lifetimeRings) > 0;
+      || walletValue(save.wallet) !== walletValue(fresh) || walletValue(save.lifetimeRings) > 0 || save.achievements.length > 0;
     if (hasProgress) {
-      const ASK = 'R: new game (erases your progress)';
+      const ASK = 'R: new game (erases progress and achievements)';
       const reset = this.add.text(WIDTH / 2, 145, ASK, { ...FONT, color: '#c86a6a' }).setOrigin(0.5);
       let armed: Phaser.Time.TimerEvent | null = null;
       let lastPress = -1;
