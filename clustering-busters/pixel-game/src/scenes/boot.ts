@@ -152,7 +152,7 @@ export class BootScene extends Phaser.Scene {
     icon('icon_bomb', 0x2a1a0a, () => { g.fillStyle(0x222233).fillCircle(4, 5, 3); px(0xffaa33, 6, 1); px(0x666688, 3, 4); });
     icon('icon_shield', 0x0a1a3a, () => { px(0x6aa8ff, 2, 1, 5, 4); px(0x6aa8ff, 3, 5, 3, 2); px(0x6aa8ff, 4, 7); px(0xffffff, 4, 2, 1, 3); });
 
-    const ARMOR_COLORS: Record<string, number> = { leather: 0x8a5a2b, copper: 0xc87533, bronze: 0xcd9b4a, chainmail: 0xa0a0a8, iron: 0x7a7a84, steel: 0xd8dde6, magnetite: 0x3a3a50 };
+    const ARMOR_COLORS: Record<string, number> = { leather: 0x8a5a2b, copper: 0xc87533, bronze: 0xcd9b4a, iron: 0x7a7a84, steel: 0xd8dde6, magnetite: 0x3a3a50 };
     for (const [id, c] of Object.entries(ARMOR_COLORS)) {
       tex(`icon_${id}`, 9, 9, () => { px(0x000000, 0, 0, 9, 9, 0.7); px(c, 1, 1, 2, 2); px(c, 6, 1, 2, 2); px(c, 2, 2, 5, 6); px(0x000000, 4, 3, 1, 4, 0.3); px(0xffffff, 3, 3, 1, 1, 0.5); });
     }
