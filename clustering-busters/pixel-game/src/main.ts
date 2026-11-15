@@ -16,6 +16,8 @@ import { BoardScene } from './scenes/board';
 import { NickScene } from './scenes/nick';
 import { typing } from './leaderboard';
 import { VillageScene } from './scenes/village';
+import { AchievementListScene } from './scenes/achievementList';
+import { ToastScene } from './achievements';
 
 installCrispText();
 
@@ -32,7 +34,7 @@ const game = new Phaser.Game({
   physics: { default: 'arcade', arcade: { debug: false } },
   // smoothStep off: delta smoothing ran the game at half speed on 30 fps machines; min 20 caps a frame at 50 ms.
   fps: { smoothStep: false, min: 20 },
-  scene: [PreloadScene, BootScene, MenuScene, IntroScene, VillageScene, PlayScene, TreasuryScene, ResultScene, OutroScene, NickScene, BoardScene, MediaScene],
+  scene: [PreloadScene, BootScene, MenuScene, IntroScene, VillageScene, PlayScene, TreasuryScene, ResultScene, OutroScene, NickScene, BoardScene, MediaScene, AchievementListScene, ToastScene],
 });
 
 const screenBox = document.getElementById('screen');

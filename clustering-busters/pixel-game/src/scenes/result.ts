@@ -6,6 +6,7 @@ import { addRings, countRings, formatTime, RARITY_ORDER, RINGS, walletValue, typ
 import { updateSave } from '../save';
 import { fadeToScene, FONT, hex, TITLE_FONT } from '../ui';
 import { submitWin } from '../leaderboard';
+import { achieve } from '../achievements';
 
 export class ResultScene extends Phaser.Scene {
   constructor() { super('result'); }
@@ -24,6 +25,7 @@ export class ResultScene extends Phaser.Scene {
       };
     });
     const sent = data.won ? submitWin(data.timeMs) : null;
+    if (data.won) achieve(this, 'boss');
     if (data.won && save.wins === 1) {
       this.scene.start('outro', { timeMs: data.timeMs, newBest, found: data.found, worth: walletValue(save.wallet) });
       return;

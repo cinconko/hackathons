@@ -1,3 +1,4 @@
+import { knownAchievements, type AchievementId } from './game/achievements';
 import { CATALOG, emptyWallet, equip, startingInventory, startingWallet, type CatalogId, type DrinkId, type Inventory, type MerchantKind, type SpecialOffer, type Wallet } from './game/rules';
 
 export interface SaveData {
@@ -20,11 +21,13 @@ export interface SaveData {
   lifetimeRings: Wallet;
   wins: number;
   bestTimeMs: number;
+  achievements: AchievementId[];
+  drinksTried: DrinkId[];
 }
 
 const KEY = 'pixel-game:save';
 const defaults = (): SaveData => ({
-  muted: false, seenIntro: false, tutorialDone: false, wallet: startingWallet(), inventory: startingInventory(), merchantKind: 'peddler', merchantCards: [], merchantSpecial: null, drink: null, spent: 0, villageSeen: 1, handRevealed: false, kidGiftGiven: false, grandpaMet: false, natureSeed: 0, talkedTo: [], lifetimeRings: emptyWallet(), wins: 0, bestTimeMs: 0,
+  muted: false, seenIntro: false, tutorialDone: false, wallet: startingWallet(), inventory: startingInventory(), merchantKind: 'peddler', merchantCards: [], merchantSpecial: null, drink: null, spent: 0, villageSeen: 1, handRevealed: false, kidGiftGiven: false, grandpaMet: false, natureSeed: 0, talkedTo: [], lifetimeRings: emptyWallet(), wins: 0, bestTimeMs: 0, achievements: [], drinksTried: [],
 });
 
 function migrateUpgrades(up: Record<string, number> | undefined): Inventory {
@@ -55,6 +58,8 @@ export function loadSave(): SaveData {
       wallet: { ...emptyWallet(), ...(p.wallet ?? legacy ?? d.wallet) },
       inventory: p.inventory ? known({ ...d.inventory, ...p.inventory }) : migrateUpgrades(p.upgrades),
       lifetimeRings: { ...d.lifetimeRings, ...(p.lifetimeRings ?? legacy ?? {}) },
+      achievements: knownAchievements(p.achievements),
+      drinksTried: Array.isArray(p.drinksTried) ? p.drinksTried : [],
     };
   } catch {   }
   return d;
@@ -65,7 +70,8 @@ export function writeSave(data: SaveData) {
 }
 
 export function resetSave(): SaveData {
-  const fresh = { ...defaults(), muted: loadSave().muted };
+  const old = loadSave();
+  const fresh = { ...defaults(), muted: old.muted, achievements: old.achievements };
   writeSave(fresh);
   return fresh;
 }
