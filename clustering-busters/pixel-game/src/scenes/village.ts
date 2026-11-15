@@ -17,6 +17,9 @@ import { banner, floatText, FONT, hex, TITLE_FONT, walletHud } from '../ui';
 import { drawRope, placeCatapult, seat, type Catapult } from '../catapult';
 import { BOOK_H, BOOK_PAGE, clearSpot, clothColor, clothPatch, crisp, priceTag, shopBook, wareArt } from '../shopArt';
 import { Tutorial } from '../tutorial';
+import { achieve } from '../achievements';
+import { triedAll } from '../game/achievements';
+import { VILLAGE_LEVELS } from '../game/rules';
 import { FLOOR_PATCH, makeShopTextures, shopFloor, shopFloorArt } from '../merchantShops';
 import { CHIMNEYS, villageGround } from '../villageArt';
 
@@ -385,6 +388,7 @@ export class VillageScene extends Phaser.Scene {
         const after = updateSave((x) => ({ ...x, wallet: r.wallet, inventory: r.inventory, spent: x.spent + price }));
         this.wallet.update(r.wallet);
         this.spentChanged(after.spent, after.villageSeen);
+        achieve(this, 'merchant');
         this.note = it.kind === 'special' ? `Bought ${it.name}: a number key in the fight.` : `Bought and equipped: ${it.name}.`;
         this.popCard = this.sel;
         this.refreshHand();
@@ -408,7 +412,8 @@ export class VillageScene extends Phaser.Scene {
       else if (!paid) this.note = `${d.name} is ${d.price} rings.`;
       else {
         sfx(this, 'buy');
-        const after = updateSave((x) => ({ ...x, wallet: paid, drink: id, spent: x.spent + d.price }));
+        const after = updateSave((x) => ({ ...x, wallet: paid, drink: id, spent: x.spent + d.price, drinksTried: x.drinksTried.includes(id) ? x.drinksTried : [...x.drinksTried, id] }));
+        if (triedAll(after.drinksTried)) achieve(this, 'beers');
         this.wallet.update(paid);
         this.spentChanged(after.spent, after.villageSeen);
         this.pour = true;
@@ -752,6 +757,7 @@ export class VillageScene extends Phaser.Scene {
     if (level <= from) return;
     updateSave((x) => ({ ...x, villageSeen: level }));
     this.applyLevel(level, true);
+    if (level >= VILLAGE_LEVELS.length) achieve(this, 'village');
     sfx(this, 'levelup');
     this.cameras.main.shake(200, 0.006);
     banner(this, 'THE VILLAGE GROWS!', `Level ${level}: ${villageProgress(save.spent).name}. Mossback drops +${Math.round((ringLuck(level) - 1) * 100)}% rings.`);
@@ -957,7 +963,7 @@ export class VillageScene extends Phaser.Scene {
       gate: { x: YARD_GAP.x + YARD_GAP.width / 2, y: YARD.y },
       inYard: () => this.insideYard(),
       busy: () => !!this.panel || !!this.dialog,
-      onEnd: () => { updateSave((s) => ({ ...s, tutorialDone: true })); this.tutorial = null; },
+      onEnd: (finished) => { updateSave((s) => ({ ...s, tutorialDone: true })); this.tutorial = null; if (finished) achieve(this, 'tutorial'); },
     });
   }
 
@@ -1188,6 +1194,7 @@ export class VillageScene extends Phaser.Scene {
     let found: Rarity | null = null;
     if (!this.wellLooted && Math.random() < WELL_RING_CHANCE) found = Math.random() < 0.2 ? 'rare' : 'classic';
     this.wellLooted = true;
+    achieve(this, 'well');
     if (found) {
       const ring = found;
       const s = updateSave((x) => ({ ...x, wallet: addRings(x.wallet, [ring]), lifetimeRings: addRings(x.lifetimeRings, [ring]) }));
@@ -1205,6 +1212,7 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private bounceIn(kept: number) {
+    achieve(this, 'bounced');
     this.locked = true;
     this.cameras.main.fadeIn(350, 255, 255, 255);
     const roadY = PLAY.y + 112;

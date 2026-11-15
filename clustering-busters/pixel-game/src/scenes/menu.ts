@@ -6,6 +6,7 @@ import { formatTime, startingWallet, walletValue } from '../game/rules';
 import { loadSave, resetSave } from '../save';
 import { fadeToScene, title } from '../ui';
 import { loadNick } from '../leaderboard';
+import { ACHIEVEMENTS } from '../game/achievements';
 
 const FONT = { fontFamily: 'silkscreen, monospace', fontSize: '8px', color: '#888888' };
 
@@ -16,14 +17,15 @@ export class MenuScene extends Phaser.Scene {
     const save = loadSave();
     this.add.text(WIDTH / 2, 42, 'RINGFALL', title(32)).setOrigin(0.5);
     this.add.text(WIDTH - 8, 7, 'Fonts: Alagard by Hewett Tsoi, Silkscreen', { ...FONT, color: '#555555' }).setOrigin(1, 0);
-    this.add.text(WIDTH / 2, 64, 'Mossback stole the treasury. Go get the rings back.', { ...FONT, color: '#aaaaaa' }).setOrigin(0.5);
-    const prompt = this.add.text(WIDTH / 2, 88, save.seenIntro ? 'Enter: to the village' : 'Press Enter or click to start', { fontFamily: 'silkscreen, monospace', fontSize: '8px', color: '#ffcc44' }).setOrigin(0.5);
-    if (save.seenIntro) this.add.text(WIDTH / 2, 100, save.wins ? 'C: the story again   V: the ending' : 'C: watch the story again', FONT).setOrigin(0.5);
-    this.add.text(WIDTH / 2, 112, 'WASD move   mouse aim   click/Space attack', FONT).setOrigin(0.5);
-    this.add.text(WIDTH / 2, 122, 'Q switch weapon   1-8 specials   E use   F fullscreen', FONT).setOrigin(0.5);
+    this.add.text(WIDTH / 2, 62, 'Mossback stole the treasury. Go get the rings back.', { ...FONT, color: '#aaaaaa' }).setOrigin(0.5);
+    const prompt = this.add.text(WIDTH / 2, 82, save.seenIntro ? 'Enter: to the village' : 'Press Enter or click to start', { fontFamily: 'silkscreen, monospace', fontSize: '8px', color: '#ffcc44' }).setOrigin(0.5);
+    if (save.seenIntro) this.add.text(WIDTH / 2, 93, save.wins ? 'C: the story again   V: the ending' : 'C: watch the story again', FONT).setOrigin(0.5);
+    this.add.text(WIDTH / 2, 104, 'WASD move   mouse aim   click/Space attack', FONT).setOrigin(0.5);
+    this.add.text(WIDTH / 2, 113, 'Q switch weapon   1-8 specials   E use   F fullscreen', FONT).setOrigin(0.5);
     const nick = loadNick();
-    this.add.text(WIDTH / 2, 136, `${nick ? `Playing as ${nick}   N: change name` : 'N: choose your name'}   L: leaderboard`, { ...FONT, color: '#9fd3ff' }).setOrigin(0.5);
+    this.add.text(WIDTH / 2, 124, `${nick ? `Playing as ${nick}   N: change name` : 'N: choose your name'}   L: leaderboard`, { ...FONT, color: '#9fd3ff' }).setOrigin(0.5);
 
+    this.add.text(WIDTH / 2, 134, `A: achievements ${save.achievements.length}/${ACHIEVEMENTS.length}`, { ...FONT, color: '#ffcc44' }).setOrigin(0.5);
     this.add.text(WIDTH / 2, HEIGHT - 24, `Wallet: ${walletValue(save.wallet)} rings   Brought home: ${walletValue(save.lifetimeRings)}`, FONT).setOrigin(0.5);
     this.add.text(WIDTH / 2, HEIGHT - 14, `Treasuries recovered: ${save.wins}   Best time: ${save.bestTimeMs ? formatTime(save.bestTimeMs) : '-'}`, FONT).setOrigin(0.5);
 
@@ -37,6 +39,7 @@ export class MenuScene extends Phaser.Scene {
     this.input.keyboard?.once('keydown-C', () => go('intro'));
     this.input.keyboard?.once('keydown-N', () => go('nick', { next: 'menu' }));
     this.input.keyboard?.once('keydown-L', () => go('board'));
+    this.input.keyboard?.once('keydown-A', () => go('achievements'));
     if (save.wins) this.input.keyboard?.once('keydown-V', () => go('outro'));
     this.input.once('pointerdown', start);
 
@@ -45,7 +48,7 @@ export class MenuScene extends Phaser.Scene {
       || walletValue(save.wallet) !== walletValue(fresh) || walletValue(save.lifetimeRings) > 0;
     if (hasProgress) {
       const ASK = 'R: new game (erases your progress)';
-      const reset = this.add.text(WIDTH / 2, 147, ASK, { ...FONT, color: '#c86a6a' }).setOrigin(0.5);
+      const reset = this.add.text(WIDTH / 2, 145, ASK, { ...FONT, color: '#c86a6a' }).setOrigin(0.5);
       let armed: Phaser.Time.TimerEvent | null = null;
       let lastPress = -1;
       const disarm = () => { armed?.remove(); armed = null; reset.setText(ASK).setColor('#c86a6a'); };
