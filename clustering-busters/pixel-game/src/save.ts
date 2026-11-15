@@ -71,7 +71,7 @@ export function writeSave(data: SaveData) {
 
 export function resetSave(): SaveData {
   const old = loadSave();
-  const fresh = { ...defaults(), muted: old.muted, achievements: old.achievements };
+  const fresh = { ...defaults(), muted: old.muted };   // a new game starts at 0 achievements too
   writeSave(fresh);
   return fresh;
 }
