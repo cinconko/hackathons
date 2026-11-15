@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { PLAY, WIDTH } from './config';
 import { isTalk, TUTORIAL_TEXT, tutorialNext, tutorialOver, tutorialStart, type TutorialEvent, type TutorialState } from './game/tutorial';
+import { holdEnterToSkip } from './holdSkip';
 import { sfx } from './media';
 import { banner, floatText, FONT } from './ui';
 
@@ -43,7 +44,7 @@ export class Tutorial {
     this.frame = { x, y, w };
     this.title = scene.add.text(x + 4, y + 3, '', { ...FONT, color: '#ffcc44' });
     this.text = scene.add.text(x + 4, y + 12, '', { ...FONT, color: '#ffffff', wordWrap: { width: w - 8 } });
-    this.box.add([bg, this.title, this.text, scene.add.text(x + w - 4, y + 3, 'Esc: skip', { ...FONT, color: '#777777' }).setOrigin(1, 0)]);
+    this.box.add([bg, this.title, this.text, scene.add.text(x + w - 4, y + 3, 'hold Enter: skip', { ...FONT, color: '#777777' }).setOrigin(1, 0)]);
     this.arrow = scene.add.graphics().setDepth(969);
     this.fx = scene.add.graphics().setDepth(968);
     const kb = scene.input.keyboard!;
@@ -51,7 +52,8 @@ export class Tutorial {
     const onEsc = () => { if (!this.hooks.busy()) this.event('skip'); };
     kb.on('keydown-ENTER', onEnter);
     kb.on('keydown-ESC', onEsc);
-    this.offKeys = () => { kb.off('keydown-ENTER', onEnter); kb.off('keydown-ESC', onEsc); };
+    const offHold = holdEnterToSkip(scene, { x: x + 4, y: y + 1, w: w - 8, depth: 972 }, () => !this.over && !this.hooks.busy(), () => this.event('skip'));
+    this.offKeys = () => { kb.off('keydown-ENTER', onEnter); kb.off('keydown-ESC', onEsc); offHold(); };
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
     this.show();
   }
