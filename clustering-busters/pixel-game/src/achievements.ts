@@ -4,28 +4,14 @@ import { ACHIEVEMENTS, earn, type AchievementId } from './game/achievements';
 import { sfx } from './media';
 import { updateSave } from './save';
 import { FONT } from './ui';
-
-const CUP = [
-  '.HHHHHHHHH.',
-  'GYYYYYYYYYG',
-  'G.YYYYYYY.G',
-  '.GYYYYYYYG.',
-  '..YYYYYYY..',
-  '...YYYYY...',
-  '....YYY....',
-  '.....Y.....',
-  '....DDD....',
-  '...DDDDD...',
-];
-const GOLD: Record<string, number> = { H: 0xfff2a8, Y: 0xffcc44, G: 0xd99a2a, D: 0xb07a1c };
-const GREY: Record<string, number> = { H: 0x8a8a8a, Y: 0x5a5a5a, G: 0x4a4a4a, D: 0x3a3a3a };
+import { paintTrophy, TROPHY_GOLD, TROPHY_GREY, TROPHY_PIXELS } from './trophyArt';
 
 export function trophyTextures(s: Phaser.Scene) {
-  for (const [key, pal] of [['trophy', GOLD], ['trophy_locked', GREY]] as const) {
+  for (const [key, look] of [['trophy', TROPHY_GOLD], ['trophy_locked', TROPHY_GREY]] as const) {
     if (s.textures.exists(key)) continue;
     const g = s.add.graphics();
-    CUP.forEach((row, y) => [...row].forEach((ch, x) => { if (pal[ch]) g.fillStyle(pal[ch]).fillRect(x, y, 1, 1); }));
-    g.generateTexture(key, CUP[0].length, CUP.length);
+    paintTrophy(look, (c, x, y) => g.fillStyle(c).fillRect(x, y, 1, 1));
+    g.generateTexture(key, TROPHY_PIXELS[0].length, TROPHY_PIXELS.length);
     g.destroy();
   }
 }
