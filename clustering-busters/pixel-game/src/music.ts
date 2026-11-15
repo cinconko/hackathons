@@ -67,12 +67,18 @@ class MusicPlayer {
   }
 }
 
+const fades = new WeakMap<HTMLAudioElement, number>();
+
 function fade(el: HTMLAudioElement, to: number, ms: number, done?: () => void) {
   const from = el.volume;
   const t0 = performance.now();
+  const id = (fades.get(el) ?? 0) + 1;
+  fades.set(el, id);
   const step = (now: number) => {
-    const k = Math.min(1, (now - t0) / ms);
-    el.volume = from + (to - from) * k;
+    if (fades.get(el) !== id) return;
+    // rAF's time is the frame's start, which can be before t0: k would go negative.
+    const k = Math.max(0, Math.min(1, (now - t0) / ms));
+    el.volume = Math.max(0, Math.min(1, from + (to - from) * k));
     if (k < 1) requestAnimationFrame(step); else done?.();
   };
   requestAnimationFrame(step);
