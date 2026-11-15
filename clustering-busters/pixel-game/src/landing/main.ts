@@ -6,6 +6,8 @@ import { boardTime } from '../scenes/board';
 import { formatTime, walletValue } from '../game/rules';
 import { loadSave } from '../save';
 import { wordmark } from './wordmark';
+import { ACHIEVEMENTS } from '../game/achievements';
+import { paintTrophy, TROPHY_GOLD, TROPHY_GREY, TROPHY_PIXELS } from '../trophyArt';
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const gameOf = () => (window as unknown as { game?: Phaser.Game }).game;
@@ -164,6 +166,38 @@ function showStats() {
 }
 showStats();
 setInterval(showStats, 3000);
+
+const cupCanvas = (gold: boolean) => {
+  const c = document.createElement('canvas');
+  c.width = TROPHY_PIXELS[0].length; c.height = TROPHY_PIXELS.length;
+  const g = c.getContext('2d')!;
+  paintTrophy(gold ? TROPHY_GOLD : TROPHY_GREY, (col, x, y) => { g.fillStyle = `#${col.toString(16).padStart(6, '0')}`; g.fillRect(x, y, 1, 1); });
+  return c;
+};
+let achShown: string | null = null;
+function showAchievements() {
+  const list = document.getElementById('ach-list');
+  if (!list) return;
+  const have = new Set(loadSave().achievements);
+  const key = [...have].sort().join(',');
+  if (key === achShown) return;
+  const before = achShown === null ? null : new Set(achShown.split(',').filter(Boolean));
+  achShown = key;
+  list.replaceChildren(...ACHIEVEMENTS.map((a) => {
+    const got = have.has(a.id);
+    const li = el<HTMLLIElement>('li', [got ? '' : 'locked', got && before && !before.has(a.id) ? 'new' : ''].join(' ').trim());
+    const words = el('div');
+    words.append(el('span', 'n', a.name), el('span', 'd', a.desc));
+    li.append(cupCanvas(got), words);
+    li.title = got ? `${a.name}: earned` : `${a.name}: ${a.desc}`;
+    return li;
+  }));
+  document.getElementById('ach-count')!.textContent = `${have.size}/${ACHIEVEMENTS.length}`;
+  (document.getElementById('ach-fill') as HTMLElement).style.width = `${(have.size / ACHIEVEMENTS.length) * 100}%`;
+  list.closest('.ach-card')?.classList.toggle('full', have.size === ACHIEVEMENTS.length);
+}
+showAchievements();
+setInterval(showAchievements, 3000);
 
 const screenBox = document.getElementById('screen');
 let booted = false;
