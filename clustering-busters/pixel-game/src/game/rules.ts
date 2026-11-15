@@ -5,7 +5,7 @@ export type ItemKind = 'range' | 'melee' | 'special' | 'armor';
 export type RangeId = 'sling' | 'javelin' | 'bow' | 'crossbow' | 'handCannon';
 export type MeleeId = 'dagger' | 'sword' | 'axe' | 'mace' | 'warHammer' | 'spear';
 export type SpecialId = 'fireball' | 'freeze' | 'poison' | 'paralysis' | 'push' | 'healthSuck' | 'bomb' | 'shield';
-export type ArmorId = 'leather' | 'copper' | 'bronze' | 'chainmail' | 'iron' | 'steel' | 'magnetite';
+export type ArmorId = 'leather' | 'copper' | 'bronze' | 'iron' | 'steel' | 'magnetite';
 export type CatalogId = RangeId | MeleeId | SpecialId | ArmorId;
 
 export interface CatalogItem {
@@ -45,7 +45,6 @@ export const CATALOG: readonly CatalogItem[] = [
   { id: 'leather', kind: 'armor', name: 'Leather', cz: 'kůže', price: 50, armor: 0.05, desc: '-5% damage' },
   { id: 'copper', kind: 'armor', name: 'Copper', cz: 'měděné', price: 75, armor: 0.1, desc: '-10% damage' },
   { id: 'bronze', kind: 'armor', name: 'Bronze', cz: 'bronz', price: 100, armor: 0.15, desc: '-15% damage' },
-  { id: 'chainmail', kind: 'armor', name: 'Chainmail', cz: 'kroužkové', price: 125, armor: 0.2, desc: '-20% damage' },
   { id: 'iron', kind: 'armor', name: 'Iron', cz: 'železo', price: 150, armor: 0.3, desc: '-30% damage' },
   { id: 'steel', kind: 'armor', name: 'Steel', cz: 'ocel', price: 200, armor: 0.5, desc: '-50% damage' },
   { id: 'magnetite', kind: 'armor', name: 'Magnetite', cz: 'magnetit', price: 350, armor: 0.75, desc: '-75% damage' },

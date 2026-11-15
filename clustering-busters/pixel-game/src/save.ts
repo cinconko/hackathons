@@ -1,4 +1,4 @@
-import { emptyWallet, equip, startingInventory, startingWallet, type CatalogId, type DrinkId, type Inventory, type MerchantKind, type SpecialOffer, type Wallet } from './game/rules';
+import { CATALOG, emptyWallet, equip, startingInventory, startingWallet, type CatalogId, type DrinkId, type Inventory, type MerchantKind, type SpecialOffer, type Wallet } from './game/rules';
 
 export interface SaveData {
   muted: boolean;
@@ -35,6 +35,14 @@ function migrateUpgrades(up: Record<string, number> | undefined): Inventory {
   return inv;
 }
 
+const RENAMED: Record<string, CatalogId> = { chainmail: 'iron' };
+function known(inv: Inventory): Inventory {
+  const fix = (id: string) => RENAMED[id] ?? id;
+  const ok = (id: string) => CATALOG.some((i) => i.id === id);
+  const armor = inv.armor && fix(inv.armor);
+  return { ...inv, owned: [...new Set(inv.owned.map(fix))].filter(ok) as CatalogId[], armor: armor && ok(armor) ? armor as Inventory['armor'] : null };
+}
+
 export function loadSave(): SaveData {
   const d = defaults();
   try {
@@ -45,7 +53,7 @@ export function loadSave(): SaveData {
     return {
       ...d, ...p,
       wallet: { ...emptyWallet(), ...(p.wallet ?? legacy ?? d.wallet) },
-      inventory: p.inventory ? { ...d.inventory, ...p.inventory } : migrateUpgrades(p.upgrades),
+      inventory: p.inventory ? known({ ...d.inventory, ...p.inventory }) : migrateUpgrades(p.upgrades),
       lifetimeRings: { ...d.lifetimeRings, ...(p.lifetimeRings ?? legacy ?? {}) },
     };
   } catch {   }

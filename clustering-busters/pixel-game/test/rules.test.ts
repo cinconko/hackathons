@@ -18,7 +18,7 @@ test('catalog matches the team chart: [cz name, damage, cooldown s, price]', () 
     fireball: ['fireball', 20, 2, 100], freeze: ['freeze', 20, 3, 120], poison: ['poison', 10, 10, 150], paralysis: ['paralyzace', undefined, 15, 150],
     push: ['push', 5, 6, 120], healthSuck: ['health suck', undefined, 30, 250], bomb: ['bomba', 100, 10, 300], shield: ['shield', undefined, 20, 300],
     leather: ['kůže', undefined, undefined, 50], copper: ['měděné', undefined, undefined, 75], bronze: ['bronz', undefined, undefined, 100],
-    chainmail: ['kroužkové', undefined, undefined, 125], iron: ['železo', undefined, undefined, 150], steel: ['ocel', undefined, undefined, 200], magnetite: ['magnetit', undefined, undefined, 350],
+    iron: ['železo', undefined, undefined, 150], steel: ['ocel', undefined, undefined, 200], magnetite: ['magnetit', undefined, undefined, 350],
   };
   assert.equal(CATALOG.length, Object.keys(chart).length);
   for (const [id, [cz, dmg, cd, price]] of Object.entries(chart)) {
@@ -28,7 +28,7 @@ test('catalog matches the team chart: [cz name, damage, cooldown s, price]', () 
     assert.equal(it.cooldownMs, cd === undefined ? undefined : cd * 1000, `${id} cooldown`);
     assert.equal(it.price, price, `${id} price`);
   }
-  assert.deepEqual(itemsOfKind('armor').map((a) => a.armor), [0.05, 0.1, 0.15, 0.2, 0.3, 0.5, 0.75]);
+  assert.deepEqual(itemsOfKind('armor').map((a) => a.armor), [0.05, 0.1, 0.15, 0.3, 0.5, 0.75]);
   assert.ok(item('spear').reach! > item('sword').reach!, 'kopí: a bit more range');
 });
 
