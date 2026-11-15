@@ -6,7 +6,7 @@ export const TUTORIAL_HITS = 3;
 export const TUTORIAL_DODGES = 3;
 
 export const TUTORIAL_TEXT: Readonly<Record<TutorialStep, { title: string; text: string; talk?: string[] }>> = {
-  offer: { title: 'TRAINING', text: '', talk: ['Recruit! Before you face Mossback, show me you can fight.', 'Enter: train with me    Esc: skip the training'] },
+  offer: { title: 'TRAINING', text: '', talk: ['Recruit! Before you face Mossback, show me you can fight.', 'Enter: train with me    hold Enter: skip the training'] },
   walk: { title: 'TRAINING 1/4', text: 'Walk with WASD into the training yard.' },
   attack: { title: 'TRAINING 2/4', text: `Aim with the mouse. Click or Space: hit the dummy ${TUTORIAL_HITS} times.` },
   dodge: { title: 'TRAINING 3/4', text: `A red line shows where a ball will fly. Step out of it! Dodge ${TUTORIAL_DODGES}.` },

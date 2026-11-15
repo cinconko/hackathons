@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { playMusic, type MusicKey } from '../media';
 import { HEIGHT, PLAY, WIDTH } from '../config';
 import { drawFrame } from '../frame';
+import { holdEnterToSkip } from '../holdSkip';
 import { FONT, TITLE_FONT } from '../ui';
 
 export const BAR_TOP = 18;
@@ -42,7 +43,7 @@ export abstract class CutsceneScene extends Phaser.Scene {
 
     const top = this.add.rectangle(PLAY.x, PLAY.y, PLAY.width, BAR_TOP, 0x000000).setOrigin(0).setDepth(900);
     const bottom = this.add.rectangle(PLAY.x, PLAY.y + PLAY.height - BAR_BOTTOM, PLAY.width, BAR_BOTTOM, 0x000000).setOrigin(0).setDepth(900);
-    const hint = this.add.text(PLAY.x + PLAY.width - 4, PLAY.y + 5, 'Enter: next   Esc: skip', { ...FONT, color: '#555555' }).setOrigin(1, 0).setDepth(901);
+    const hint = this.add.text(PLAY.x + PLAY.width - 4, PLAY.y + 5, 'Enter: next   hold Enter: skip', { ...FONT, color: '#555555' }).setOrigin(1, 0).setDepth(901);
     this.bars = { top, bottom, hint };
     this.caption = this.add.text(PLAY.x + 10, PLAY.y + PLAY.height - BAR_BOTTOM + 5, '', { ...FONT, color: '#eeeeee', wordWrap: { width: PLAY.width - 20 } }).setDepth(901);
     this.nameTag = this.add.text(PLAY.x + 8, PLAY.y + PLAY.height - BAR_BOTTOM, '', { ...FONT, backgroundColor: '#000000', padding: { x: 3, y: 2 } })
@@ -53,6 +54,7 @@ export abstract class CutsceneScene extends Phaser.Scene {
     kb.on('keydown-ENTER', () => this.advance());
     kb.on('keydown-SPACE', () => this.advance());
     kb.on('keydown-ESC', () => this.finish());
+    holdEnterToSkip(this, { x: PLAY.x + PLAY.width - 4 - hint.width, y: PLAY.y + 14, w: hint.width, depth: 902 }, () => !this.ending, () => this.finish());
     this.input.on('pointerdown', () => this.advance());
 
     this.cameras.main.fadeIn(600);
