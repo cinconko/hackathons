@@ -25,7 +25,10 @@ class MusicPlayer {
     if (this.current) this.fadeOut(this.current.el);
     this.current = null;
     if (!url) return;
-    const el = new Audio(url);
+    // new Audio(url) means preload="auto": the whole song would download before anyone clicks.
+    const el = new Audio();
+    el.preload = 'none';
+    el.src = url;
     el.loop = true;
     el.volume = 0;
     el.muted = this.muted;
@@ -41,6 +44,7 @@ class MusicPlayer {
   private start() {
     const cur = this.current;
     if (!cur || this.pausedByGame || document.hidden) return;
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return this.afterGesture();
     cur.el.play().then(() => fade(cur.el, VOLUME, FADE_IN_MS), () => this.afterGesture());
   }
 
@@ -48,14 +52,14 @@ class MusicPlayer {
   private afterGesture() {
     if (this.waitingForGesture) return;
     this.waitingForGesture = true;
+    // A touch only counts as a gesture on pointerup; a mouse already on pointerdown.
+    const events = ['pointerdown', 'pointerup', 'keydown'] as const;
     const go = () => {
       this.waitingForGesture = false;
-      window.removeEventListener('pointerdown', go, true);
-      window.removeEventListener('keydown', go, true);
+      for (const e of events) window.removeEventListener(e, go, true);
       this.start();
     };
-    window.addEventListener('pointerdown', go, true);
-    window.addEventListener('keydown', go, true);
+    for (const e of events) window.addEventListener(e, go, true);
   }
 
   private fadeOut(el: HTMLAudioElement) {
