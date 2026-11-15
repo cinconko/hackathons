@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { openAchievementBook } from './achievementBook';
 import { PLAY, WIDTH } from '../config';
 import { drawFrame } from '../frame';
 import { Combat, SPELL_SPEED } from '../combat';
@@ -128,6 +129,7 @@ export class VillageScene extends Phaser.Scene {
   private note = '';
   private sel = 0;
   private locked = false;
+  private bookKey!: Phaser.Input.Keyboard.Key;
   private wellLooted = false;
   private solids!: Phaser.Physics.Arcade.StaticGroup;
   private placed = new Map<Part, { obj: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite; zone?: Phaser.GameObjects.Zone }>();
@@ -216,12 +218,15 @@ export class VillageScene extends Phaser.Scene {
     this.dressHero();
     this.physics.add.collider(this.player, solids);
     this.keys = addKeys(this);
+    this.bookKey = this.input.keyboard!.addKey('L');
+    // back from the book: forget keys held while it was open, or the hero walks on by himself
+    this.events.on(Phaser.Scenes.Events.RESUME, () => { this.input.keyboard?.resetKeys(); });
     this.addYard();
 
     this.prompt = this.add.text(0, 0, '', { ...FONT, color: '#ffcc44' }).setOrigin(0.5).setDepth(950);
     this.wallet = walletHud(this, PLAY.x + 4, PLAY.y + 4);
     this.wallet.update(loadSave().wallet);
-    this.hint = this.add.text(PLAY.x + PLAY.width - 4, PLAY.y + PLAY.height - 10, 'WASD move   E use', { ...FONT, color: '#2f5a2a' }).setOrigin(1, 0).setDepth(950);
+    this.hint = this.add.text(PLAY.x + PLAY.width - 4, PLAY.y + PLAY.height - 10, 'WASD move   E use   L book', { ...FONT, color: '#2f5a2a' }).setOrigin(1, 0).setDepth(950);
     this.hand = handHud(this, PLAY.x + 4, PLAY.y + PLAY.height - 20);
     this.refreshHand();
     if (hasWeapon(loadout(save.inventory).weapons) && !save.handRevealed) this.revealHand = true;
@@ -279,6 +284,7 @@ export class VillageScene extends Phaser.Scene {
     if (this.panel) { this.panelKeys(); return; }
     const k = this.keys;
     const JD = Phaser.Input.Keyboard.JustDown;
+    if (JD(this.bookKey)) { (this.player.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0); openAchievementBook(this); return; }
     if (this.updateYard()) return;
     steer(this.player, k, 1);
     if (near(this.player, WELL.x, WELL.y, 5)) { this.fallInWell(); return; }

@@ -4,7 +4,7 @@ import { ACHIEVEMENTS, earn, knownAchievements, triedAll } from '../src/game/ach
 
 test('the seven achievements the team asked for, each with a name and a hint', () => {
   assert.deepEqual(ACHIEVEMENTS.map((a) => a.id), ['tutorial', 'merchant', 'well', 'bounced', 'beers', 'village', 'boss']);
-  for (const a of ACHIEVEMENTS) assert.ok(a.name && a.desc, a.id);
+  for (const a of ACHIEVEMENTS) assert.ok(a.name && a.desc && a.how.length > a.desc.length, a.id);
 });
 
 test('an achievement is earned once: the second time gives nothing new to announce', () => {

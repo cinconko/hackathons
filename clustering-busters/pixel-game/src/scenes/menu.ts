@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { openAchievementBook } from './achievementBook';
 import { playMusic } from '../media';
 import { HEIGHT, WIDTH } from '../config';
 import { drawFrame } from '../frame';
@@ -23,9 +24,9 @@ export class MenuScene extends Phaser.Scene {
     this.add.text(WIDTH / 2, 104, 'WASD move   mouse aim   click/Space attack', FONT).setOrigin(0.5);
     this.add.text(WIDTH / 2, 113, 'Q switch weapon   1-8 specials   E use   F fullscreen', FONT).setOrigin(0.5);
     const nick = loadNick();
-    this.add.text(WIDTH / 2, 124, `${nick ? `Playing as ${nick}   N: change name` : 'N: choose your name'}   L: leaderboard`, { ...FONT, color: '#9fd3ff' }).setOrigin(0.5);
+    this.add.text(WIDTH / 2, 124, `${nick ? `Playing as ${nick}   N: change name` : 'N: choose your name'}   B: leaderboard`, { ...FONT, color: '#9fd3ff' }).setOrigin(0.5);
 
-    this.add.text(WIDTH / 2, 134, `A: achievements ${save.achievements.length}/${ACHIEVEMENTS.length}`, { ...FONT, color: '#ffcc44' }).setOrigin(0.5);
+    this.add.text(WIDTH / 2, 134, `L: achievements book ${save.achievements.length}/${ACHIEVEMENTS.length}`, { ...FONT, color: '#ffcc44' }).setOrigin(0.5);
     this.add.text(WIDTH / 2, HEIGHT - 24, `Wallet: ${walletValue(save.wallet)} rings   Brought home: ${walletValue(save.lifetimeRings)}`, FONT).setOrigin(0.5);
     this.add.text(WIDTH / 2, HEIGHT - 14, `Treasuries recovered: ${save.wins}   Best time: ${save.bestTimeMs ? formatTime(save.bestTimeMs) : '-'}`, FONT).setOrigin(0.5);
 
@@ -38,8 +39,10 @@ export class MenuScene extends Phaser.Scene {
     this.input.keyboard?.once('keydown-ENTER', start);
     this.input.keyboard?.once('keydown-C', () => go('intro'));
     this.input.keyboard?.once('keydown-N', () => go('nick', { next: 'menu' }));
-    this.input.keyboard?.once('keydown-L', () => go('board'));
-    this.input.keyboard?.once('keydown-A', () => go('achievements'));
+    this.input.keyboard?.once('keydown-B', () => go('board'));
+    // the book opens over the menu (which pauses), so these stay: the menu is still here when it closes
+    this.input.keyboard?.on('keydown-L', () => { if (!gone) openAchievementBook(this); });
+    this.input.keyboard?.on('keydown-A', () => { if (!gone) openAchievementBook(this); });
     if (save.wins) this.input.keyboard?.once('keydown-V', () => go('outro'));
     this.input.once('pointerdown', start);
 
