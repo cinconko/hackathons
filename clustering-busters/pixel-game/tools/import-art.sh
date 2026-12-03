@@ -27,7 +27,6 @@ make Bush_Mid_Ver02.png       bush_mid        23x10   cut
 make Bush_Mid_Berry_Ver02.png bush_mid_berry  23x10   cut
 make Puff.png             cloud           24x19   cut
 make Grass.png            grass           32x32   tile
-make Water_LilyPad.avif   water           37x37   tile
 make WoodenFloor.jpg      floor_wood      64x36   tile
 make WoodenWall.png       wall_wood       30x20   tile
 make Path_1.png           path_dirt       32x32   ttile

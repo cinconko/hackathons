@@ -6,6 +6,7 @@ const FIRE_FRAMES: readonly FireFrame[] = ['still', 'left', 'right', 'low'];
 import { CATALOG, RARITY_ORDER, STAGES, type ArmorId, type CatalogId } from '../game/rules';
 import { mediaStatus, ROBES } from '../media';
 import { paintRing, RING_LOOKS, RING_SIZE } from '../ringArt';
+import { pondTile, WATER_SIZE } from '../waterArt';
 import { loadSave, updateSave } from '../save';
 
 const BOSS_W = 32;
@@ -198,7 +199,8 @@ export class BootScene extends Phaser.Scene {
     tex('path_dirt', 8, 8, () => { px(0xc8a86a, 0, 0, 8, 8); px(0xb8985a, 1, 2, 2, 1); px(0xb8985a, 5, 6, 2, 1); px(0xd8bc80, 4, 3); });
     tex('path_cobble', 8, 8, () => { px(0x3a3a3a, 0, 0, 8, 8); px(0x8a8a8a, 0, 0, 3, 3); px(0x7a7a7a, 4, 0, 4, 3); px(0x7a7a7a, 0, 4, 4, 4); px(0x8a8a8a, 5, 4, 3, 4); });
     tex('path_brick', 8, 8, () => { px(0x4a4a55, 0, 0, 8, 8); px(0x8a8a99, 0, 0, 7, 3); px(0x8a8a99, 0, 4, 3, 3); px(0x8a8a99, 4, 4, 4, 3); });
-    tex('water', 8, 8, () => { px(0x1e4f7a, 0, 0, 8, 8); px(0x2d6fa3, 1, 2, 3, 1); px(0x2d6fa3, 4, 6, 3, 1); });
+    const paintRows = (rows: number[][]) => rows.forEach((row, y) => row.forEach((c, x) => px(c, x, y)));
+    tex('water', WATER_SIZE, WATER_SIZE, () => paintRows(pondTile()));
     tex('floor_wood', 8, 8, () => { px(0x8a6040, 0, 0, 8, 8); px(0x6b4a2b, 3, 0, 1, 8); px(0x6b4a2b, 7, 0, 1, 8); px(0x5a3a1a, 0, 5, 3, 1); });
     tex('wall_wood', 8, 8, () => { px(0x7a5230, 0, 0, 8, 8); px(0x5a3a1a, 0, 3, 8, 1); px(0x5a3a1a, 0, 7, 8, 1); });
     tex('sky', 8, 8, () => { px(0x87c4ff, 0, 0, 8, 8); });
