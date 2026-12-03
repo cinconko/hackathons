@@ -111,3 +111,11 @@ make Bar/full_beer.png           beer_full       21x24 cut
 make Bar/half_empty_beer.png     beer_half       21x21 cut
 make Bar/spilled_beer.png        beer_spilled    26x16 cut
 make Bar/full_beer.png           mug             8x9   cut
+# Mossback's minions, drawn in his palette (the code paints the same grids in src/foeArt.ts if a file is missing).
+# tile = plain resize: no trim, so a sprite keeps its own empty columns.
+make foes/foe_hound_0.png   foe_hound_0    18x12 tile
+make foes/foe_hound_1.png   foe_hound_1    18x12 tile
+make foes/foe_brute_0.png   foe_brute_0    17x16 tile
+make foes/foe_brute_1.png   foe_brute_1    17x16 tile
+make foes/foe_slinger_0.png foe_slinger_0  13x16 tile
+make foes/foe_slinger_1.png foe_slinger_1  13x16 tile
