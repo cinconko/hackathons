@@ -221,9 +221,11 @@ export class BootScene extends Phaser.Scene {
     tex('sky', 8, 8, () => { px(0x87c4ff, 0, 0, 8, 8); });
     tex('cloud', 24, 19, () => { g.fillStyle(0xffffff).fillCircle(9, 11, 7).fillCircle(16, 10, 6).fillCircle(12, 6, 5); });
     tex('merchant', 10, 14, () => { px(0x6a3fa0, 1, 0, 8, 3); px(0xf2c79a, 2, 3, 6, 4); px(0x000000, 3, 4); px(0x000000, 6, 4); px(0x8a5fc0, 1, 7, 8, 7); px(GOLD, 4, 9, 2, 2); });
-    // The tavern, in the village house style: 1 px dark outline, three shades per surface, stone chimney.
-    tex('bar', 50, 34, () => {
+    // The tavern grows with the village: three tiers at the same footprint (50x34), in the village house style.
+    // Tier 1 is the first tavern; tier 2 adds a stone foundation, lanterns and a sign board; tier 3 a red tile roof, gold trim and a flag.
+    const tavern = (tier: 1 | 2 | 3) => (): void => {
       const OUT = 0x3a2a1a, PLASTER_L = 0xf6ecd0, PLASTER_M = 0xe8d8b0, PLASTER_S = 0xc8b48c;
+      const TILE_L = 0xc8584a, TILE_M = 0xa0402f, TILE_S = 0x7a2f22;
       const BEAM = 0x3a2414, THATCH_L = 0xe8cc78, THATCH_M = 0xc8a84a, THATCH_S = 0x9a7a30;
       const STONE_L = 0xc4c0b6, STONE_M = 0x9e9a90, STONE_S = 0x76726a, WOODM = 0x7a5230, WOODS = 0x5a3a1a;
       // chimney (stone, outlined)
@@ -262,7 +264,28 @@ export class BootScene extends Phaser.Scene {
       px(OUT, 31, 14, 8, 8); px(0x8a6040, 32, 15, 6, 6); px(0x5a3a22, 32, 15, 6, 1);
       px(0xeeeeee, 34, 16, 2, 3); px(0xd89a2a, 34, 17, 2, 2); px(0xeeeeee, 36, 17, 1, 1);
       px(BEAM, 31, 13, 8, 1);
-    });
+      if (tier === 2 || tier === 3) {
+        px(0x76726a, 2, 31, 46, 3); px(0x9e9a90, 2, 31, 46, 1);
+        px(OUT, 9, 25, 1, 1);
+        px(OUT, 39, 25, 1, 1);
+        px(WOODS, 14, 24, 22, 4); px(WOODM, 15, 25, 20, 2); px(0xffd27a, 17, 25, 1, 1); px(0xffd27a, 31, 25, 1, 1);
+        px(0xffcc44, 4, 11, 2, 2); px(OUT, 4, 13, 2, 1); px(0xffcc44, 44, 11, 2, 2); px(OUT, 44, 13, 2, 1);
+      }
+      if (tier === 3) {
+        // red tile roof: the thatch rows are repainted below
+        for (let i = 0; i < 11; i++) {
+          const y = 2 + i, x0 = 11 - i, w = 28 + i * 2;
+          px(TILE_M, x0 + 1, y, w - 2, 1);
+          px(TILE_L, x0 + 1, y, Math.max(1, Math.floor((w - 2) / 3)), 1);
+          if (i % 2 === 0) px(TILE_S, x0 + w - 4, y, 2, 1);
+        }
+        px(0xffcc44, 2, 12, 46, 1);
+        px(0xffcc44, 43, 0, 1, 3); px(0xc8584a, 44, 0, 3, 2);
+      }
+    };
+    tex('bar', 50, 34, tavern(1));
+    tex('bar_2', 50, 34, tavern(2));
+    tex('bar_3', 50, 34, tavern(3));
     tex('barkeeper', 10, 14, () => { px(0x3a2418, 2, 0, 6, 2); px(0xf2c79a, 2, 2, 6, 4); px(0x000000, 3, 3); px(0x000000, 6, 3); px(0x5a3a2a, 2, 5, 6, 1); px(0x8a3a3a, 1, 6, 8, 8); px(0xeeeeee, 3, 7, 4, 7); });
     const glass = (key: string, h: number, beer: number) => tex(key, 21, h, () => {
       px(0xdddddd, 0, 0, 16, h); px(0x2a2a2a, 1, 1, 14, h - 2); px(0xd89a2a, 1, h - 1 - beer, 14, beer); px(0xdddddd, 16, 6, 4, 9); px(0x2a2a2a, 17, 8, 2, 5);
