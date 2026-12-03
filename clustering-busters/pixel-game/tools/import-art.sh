@@ -49,6 +49,11 @@ done
 for m in copper bronze iron steel magnetite; do make "Armor/$m.png" "hero_$m" 12x16 cut; done
 make Hero/farmer.png             player          9x16 cut
 make Hero/leather.png            hero_leather    9x16 cut
+make villagers/villager_a.png   villager_a     12x16 cut
+make villagers/villager_b.png   villager_b     12x16 cut
+make villagers/elder.png        elder           12x16 cut
+make villagers/grandpa.png      grandpa         12x16 cut
+make villagers/kid.png          kid             10x12 cut
 make Boss_Ver02.png              boss_art        32x35 cut
 make Campfire/Campfire_1.png     campfire_wood   18x17 cut
 make Campfire/Campfire_2.png     campfire_stone  16x18 cut
