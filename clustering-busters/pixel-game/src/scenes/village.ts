@@ -1464,8 +1464,8 @@ export class VillageScene extends Phaser.Scene {
     this.add.tileSprite(PLAY.x, PLAY.y, PLAY.width, PLAY.height, 'grass').setOrigin(0).setDepth(0);
     const path = (x: number, y: number, w: number, h: number) =>
       this.paths.push(this.add.tileSprite(x, y, w, h, 'path_dirt').setOrigin(0).setDepth(0).setTilePosition(x, y));
-    path(PLAY.x, PLAY.y + 104, PLAY.width - 48, 16);
-    path(STALL.x - 6, STALL.y + 14, 12, 90);
+    path(PLAY.x, PLAY.y + 104, PLAY.width, 16);
+    path(STALL.x - 6, STALL.y + 14, 12, 104 - (STALL.y + 14 - PLAY.y));
     path(BAR_DOOR.x - 6, BAR_DOOR.y - 2, 12, 104 - (BAR_DOOR.y - PLAY.y) + 2);
     this.add.image(WELL.x, WELL.y, 'well').setOrigin(0.5, 16 / 22).setDepth(2);
     const solids = this.physics.add.staticGroup();
