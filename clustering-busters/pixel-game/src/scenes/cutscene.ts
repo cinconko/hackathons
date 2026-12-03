@@ -18,13 +18,18 @@ export const DOOR = { x: PLAY.x + 96, y: PLAY.y + 98 };    // the treasury door 
 const TYPE_MS = 28;
 
 /** One line of a shot. `who` is the subclass's own id for the speaker (onLine gets it back). */
-export interface CutsceneLine { text: string; who?: string; name?: string; color?: string }
+/**
+ * `voice`: a recorded line (public/media/audio/sfx/<voice>.mp3), played as the text types; none = silent.
+ * Several recordings play at once (a crowd saying the line together).
+ */
+export type Voice = string | readonly string[];
+export interface CutsceneLine { text: string; who?: string; name?: string; color?: string; voice?: Voice }
 
 /**
  * One shot: its picture (build) and its words (one caption, or lines). Anything build starts later
  * (a timer's sprites) goes into the array it returned, so the next shot can clear it away.
  */
-export interface Shot { caption?: string; lines?: CutsceneLine[]; build: (s: CutsceneScene) => Phaser.GameObjects.GameObject[] }
+export interface Shot { caption?: string; voice?: Voice; lines?: CutsceneLine[]; build: (s: CutsceneScene) => Phaser.GameObjects.GameObject[] }
 
 /** How a cutscene ends: the title card, and where the game goes next. */
 export interface CutsceneEnd { title: string; size: 16 | 32; sub: string; lines?: string[]; next: string; data?: object }
@@ -42,6 +47,7 @@ export abstract class CutsceneScene extends Phaser.Scene {
   private caption!: Phaser.GameObjects.Text;
   private typing: Phaser.Time.TimerEvent | null = null;
   private fullText = '';
+  private voices: Phaser.Sound.BaseSound[] = [];
   private busy = false;
   private ending = false;
   private bars!: { top: Phaser.GameObjects.Rectangle; bottom: Phaser.GameObjects.Rectangle; hint: Phaser.GameObjects.Text };
@@ -119,7 +125,7 @@ export abstract class CutsceneScene extends Phaser.Scene {
     for (let i = 0; i < 40; i++) stars.fillStyle(0xffffff, i % 3 ? 0.5 : 1).fillRect(PLAY.x + ((i * 37) % PLAY.width), PLAY.y + 22 + ((i * 23) % 44), 1, 1);
     stars.fillStyle(0xf2f2d0).fillCircle(PLAY.x + 40, PLAY.y + 38, 7);                               // moon
     items.push(sky, stars, this.glow(PLAY.x + 40, PLAY.y + 38, 20, 0xf2f2d0, 31));
-    items.push(...this.treeLine(GROUND - 22, 3));
+    items.push(...this.treeLine(GROUND + 1, 3));   // feet on the fields' edge (not floating over a strip of sky)
     // the hill: the team's grass, cut to a round shape
     const hillShape = this.make.graphics({ x: 0, y: 0 }, false).fillStyle(0xffffff).fillEllipse(DOOR.x, GROUND + 6, 180, 74);
     const hill = this.add.tileSprite(PLAY.x, PLAY.y, PLAY.width, PLAY.height, 'grass').setOrigin(0).setDepth(4).setMask(hillShape.createGeometryMask());
@@ -158,14 +164,28 @@ export abstract class CutsceneScene extends Phaser.Scene {
 
   private linesOf(shot: number): CutsceneLine[] {
     const s = this.shots[shot];
-    return s.lines ?? [{ text: s.caption ?? '' }];
+    return s.lines ?? [{ text: s.caption ?? '', voice: s.voice }];
   }
 
   private say() {
     const l = this.linesOf(this.shot)[this.line];
     this.nameTag.setVisible(!!l.name).setText(l.name ?? '').setColor(l.color ?? '#ffcc44');
     this.type(l.text);
+    this.speak(l.voice);
     this.onLine(l);
+  }
+
+  /** Stops the line being spoken and starts this one (if its recording exists). */
+  private speak(voice?: Voice) {
+    for (const v of this.voices) { v.stop(); v.destroy(); }
+    this.voices = [];
+    const keys = (voice === undefined ? [] : typeof voice === 'string' ? [voice] : voice).map((k) => `sfx_${k}`).filter((k) => this.cache.audio.exists(k));
+    const volume = keys.length > 1 ? 0.8 : 1;                // a crowd: a little softer each, so together they are not too loud
+    for (const k of keys) {
+      const v = this.sound.add(k, { volume });
+      v.play();
+      this.voices.push(v);
+    }
   }
 
   private next() {
@@ -212,6 +232,7 @@ export abstract class CutsceneScene extends Phaser.Scene {
     if (this.ending) return;
     this.ending = true;
     this.typing?.remove();
+    this.speak();
     this.caption.setText('');
     this.nameTag.setVisible(false);
     this.bars.hint.setVisible(false);
