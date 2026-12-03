@@ -784,7 +784,6 @@ export class VillageScene extends Phaser.Scene {
       const g = draw(this.add.graphics().setDepth(depth));
       if (animate) { g.setAlpha(0); this.tweens.add({ targets: g, alpha: 1, duration: 600, delay: start }); }
     };
-    layer(3, 1, (g) => this.drawCobbles(g));
     layer(4, 8, (g) => this.drawBunting(g));
     layer(5, 4, (g) => this.drawWall(g));
     this.solids.refresh();
@@ -865,11 +864,6 @@ export class VillageScene extends Phaser.Scene {
       const sprite = this.add.sprite(PLAY.x + (dir > 0 ? 30 : 230), ROAD_Y + (dir > 0 ? 1 : -4), 'cart_0').play('cart').setDepth(9).setFlipX(dir < 0);
       this.carts.push({ sprite, dir, state: 'road', shop: null, until: 0 });
     }
-  }
-
-  private drawCobbles(g: Phaser.GameObjects.Graphics) {
-    villageGround.cobbles(g, PLAY.x, PLAY.y + 106, PLAY.width - 48);
-    return g;
   }
 
   private drawBunting(g: Phaser.GameObjects.Graphics) {
