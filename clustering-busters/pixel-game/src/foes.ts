@@ -45,6 +45,7 @@ export class Foe {
   private knockUntil = 0;
   private flashing = false;
   private frame = 0;
+  private wakeAt = 0;
 
   constructor(private readonly host: FoeHost, readonly kind: R.FoeKind, x: number, y: number, delayMs: number) {
     this.info = R.FOES[kind];
@@ -69,6 +70,7 @@ export class Foe {
     }
     const body = this.sprite.body as Body;
     const p = this.host.player;
+    if (now < this.wakeAt) return;
     if (now < this.knockUntil || this.lunging) return;
     if (now < this.paralyzedUntil) { body.setVelocity(0, 0); return; }
     if (now < this.restUntil) {
@@ -126,6 +128,24 @@ export class Foe {
       this.host.bullet(hand.x, hand.y, angle, SHOT_SPEED);
       sfx(this.host.scene, 'shoot', 0.5);
     }
+  }
+
+  /** Squeeze out of a doorway (a kennel): unseen, then stepping out with a puff; it hunts once out. */
+  emerge(delayMs: number) {
+    const body = this.sprite.body as Body;
+    const { x, y } = this.sprite;
+    body.enable = false;
+    this.wakeAt = this.host.now() + delayMs + 650;
+    this.sprite.setAlpha(0).setFlipX(true);
+    this.host.scene.tweens.add({
+      targets: this.sprite, alpha: 1, y: y + 10, duration: 420, delay: delayMs, ease: 'Quad.easeOut',
+      onComplete: () => {
+        if (this.dead) return;
+        body.reset(x, y + 10);
+        body.enable = true;
+        dustPuff(this.host.scene, x, y + 14, 5, 10);
+      },
+    });
   }
 
   /** Red warnings, drawn every frame like the boss's. */

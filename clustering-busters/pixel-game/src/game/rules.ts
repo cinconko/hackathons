@@ -448,7 +448,6 @@ export const FOE_TOUCH_DMG = 6;
 export const LUNGE = { speed: 190, ms: 320, dmg: 15, restMs: 650 } as const;
 export const SMASH = { radius: 24, dmg: 16 } as const;
 export const SLINGER_RANGE = { near: 55, far: 95 } as const;
-export const WAVE_GAP_MS = 1100;
 
 export interface WaveInfo { readonly title: string; readonly sub: string; readonly hud: string; readonly color: number; readonly foes: readonly FoeKind[] }
 export const WAVES: Readonly<Record<Wave, WaveInfo>> = {
