@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { PLAY } from './config';
 import { STALL, WALL, type Prop, type RoomLook } from './game/rooms';
+import { DARK, kit, TILE, WOOD as WOOD_T } from './villageArt';
 
 type G = Phaser.GameObjects.Graphics;
 
@@ -38,8 +39,10 @@ export function paintRoom(g: G, look: RoomLook): { torches: { x: number; y: numb
 
   const torches: { x: number; y: number }[] = [];
   const order: Record<string, number> = { rug: 0, moss: 1, straw: 1 };
+  const village = kit(g);
   for (const prop of [...look.props].sort((a, b) => (order[a.kind] ?? 2) - (order[b.kind] ?? 2) || a.y - b.y)) {
-    paintProp(px, prop);
+    if (prop.kind === 'kennel') paintKennel(village, prop.x, prop.y);
+    else paintProp(px, prop);
     if (prop.kind === 'torch') torches.push({ x: prop.x, y: prop.y - 4 });
   }
   return { torches };
@@ -57,14 +60,6 @@ function paintProp(px: Px, { kind, x, y }: Prop) {
       break;
     case 'bowl':
       px(OUT, x - 4, y - 1, 9, 4); px(BRASS, x - 3, y, 7, 2); px(0x2d6fa3, x - 2, y, 5, 1);
-      break;
-    case 'kennel':
-      px(OUT, x - 11, y - 8, 22, 17);
-      px(WOOD, x - 10, y - 2, 20, 10);
-      for (let i = 0; i < 4; i++) px(WOOD_DARK, x - 10 + i * 5, y - 2, 1, 10);
-      for (let r = 0; r < 6; r++) px(r % 2 ? MAROON : 0x6e3330, x - 10 + r, y - 8 + r, 20 - 2 * r, 1);
-      px(OUT, x - 3, y + 1, 6, 7); px(0x120c08, x - 2, y + 2, 4, 6);
-      px(GOLD, x - 1, y - 4, 2, 1);
       break;
     case 'post':
       px(OUT, x - 1, y - 9, 4, 11); px(WOOD_DARK, x, y - 8, 2, 9); px(WOOD, x, y - 8, 1, 9);
@@ -125,9 +120,9 @@ const FISH_DARK = 0x5188af;
 
 /** The fisherman's table (cloth in the room's colour) and his bucket of fish: always there. */
 export function paintStall(g: G, cloth: number) {
-  const px = (c: number, x: number, y: number, w = 1, h = 1) => g.fillStyle(c).fillRect(Math.round(x), Math.round(y), w, h);
+  const px = (c: number, x: number, y: number, w = 1, h = 1, a = 1) => g.fillStyle(c, a).fillRect(Math.round(x), Math.round(y), w, h);
   const { x, y } = STALL.table;
-  px(0x000000, x - 15, y + 9, 31, 2);
+  px(0x000000, x - 15, y + 9, 31, 2, 0.3);
   px(OUT, x - 15, y - 5, 31, 9);
   px(WOOD, x - 14, y - 4, 29, 3);
   px(WOOD_DARK, x - 14, y - 1, 29, 1);
@@ -151,4 +146,21 @@ export function paintWares(g: G) {
   px(OUT, x, top - 4, 4, 7); px(0xd83a3a, x + 1, top - 3, 2, 5); px(0xff8a8a, x + 1, top - 3, 1, 1); px(BONE, x + 1, top - 5, 2, 1);
   px(OUT, x + 5, top, 5, 3); px(0x8a8a94, x + 6, top, 3, 2);
   px(OUT, x + 11, top - 3, 3, 5); px(0x694b22, x + 11, top - 2, 2, 3); px(0x694b22, x + 11, top + 1, 3, 1);
+}
+
+/**
+ * A kennel hut in the village style (the villageArt kit): a tiled gable roof that widens downward,
+ * plank walls lit from the upper left, an arched doorway the hound comes out of (centre x, door at y..y+7).
+ */
+function paintKennel(k: ReturnType<typeof kit>, x: number, y: number) {
+  const { px, block, gable } = k;
+  px(0x000000, x - 10, y + 7, 20, 2, 0.3);
+  block(x - 9, y - 3, 18, 11, WOOD_T);
+  for (const dx of [-5, 4]) px(WOOD_T.s, x + dx, y - 2, 1, 9);
+  gable(x, y - 10, 8, 6, TILE);
+  px(DARK, x - 10, y - 3, 20, 1);
+  px(DARK, x - 3, y + 2, 6, 6); px(DARK, x - 2, y + 1, 4, 1);
+  px(0x120c08, x - 2, y + 3, 4, 5); px(0x120c08, x - 1, y + 2, 2, 1);
+  px(WOOD_T.l, x - 4, y + 3, 1, 4);
+  px(DARK, x - 3, y - 2, 6, 3); px(GOLD, x - 2, y - 1, 4, 1);
 }
