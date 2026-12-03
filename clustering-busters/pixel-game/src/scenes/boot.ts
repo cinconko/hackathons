@@ -224,12 +224,12 @@ export class BootScene extends Phaser.Scene {
     // The tavern grows with the village: three tiers at the same footprint (50x34), in the village house style.
     // Tier 1 is the first tavern; tier 2 adds a stone foundation, lanterns and a sign board; tier 3 a red tile roof, gold trim and a flag.
     const tavern = (tier: 1 | 2 | 3) => (): void => {
-      const OUT = 0x3a2a1a, PLASTER_L = 0xf6ecd0, PLASTER_M = 0xe8d8b0, PLASTER_S = 0xc8b48c;
+      const OUT = 0x4f3b28, PLASTER_L = 0xf6ecd0, PLASTER_M = 0xe8d8b0, PLASTER_S = 0xc8b48c;
       const TILE_L = 0xc8584a, TILE_M = 0xa0402f, TILE_S = 0x7a2f22;
-      const BEAM = 0x3a2414, THATCH_L = 0xe8cc78, THATCH_M = 0xc8a84a, THATCH_S = 0x9a7a30;
+      const BEAM = 0x6a4a30, THATCH_L = 0xe8cc78, THATCH_M = 0xc8a84a, THATCH_S = 0x9a7a30;
       const STONE_L = 0xc4c0b6, STONE_M = 0x9e9a90, STONE_S = 0x76726a, WOODM = 0x7a5230, WOODS = 0x5a3a1a;
       // chimney (stone, outlined)
-      px(OUT, 36, 0, 7, 9); px(STONE_L, 37, 1, 5, 1); px(STONE_M, 37, 2, 5, 6); px(STONE_S, 41, 2, 1, 6); px(0x2a2a2a, 38, 1, 2, 1);
+      px(OUT, 36, 0, 7, 9); px(STONE_L, 37, 1, 5, 1); px(STONE_M, 37, 2, 5, 6); px(STONE_S, 41, 2, 1, 6); px(0x4f3b28, 38, 1, 2, 1);
       // thatch roof: a stepped outline with three shades of straw
       for (let i = 0; i < 11; i++) {
         const y = 2 + i, x0 = 11 - i, w = 28 + i * 2;
@@ -258,7 +258,7 @@ export class BootScene extends Phaser.Scene {
       px(WOODM, 19, 20, 12, 13);
       px(0x9a7040, 19, 20, 1, 13);
       for (const x of [22, 25, 28]) px(WOODS, x, 20, 1, 13);
-      px(0x2a2a2a, 19, 24, 12, 1); px(0x2a2a2a, 19, 30, 12, 1);
+      px(0x4f3b28, 19, 24, 12, 1); px(0x4f3b28, 19, 30, 12, 1);
       px(0xffcc44, 27, 27);
       // hanging beer sign: a mug on a bracket
       px(OUT, 31, 14, 8, 8); px(0x8a6040, 32, 15, 6, 6); px(0x5a3a22, 32, 15, 6, 1);
