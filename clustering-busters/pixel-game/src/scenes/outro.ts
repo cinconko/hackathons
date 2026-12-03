@@ -133,14 +133,24 @@ export class OutroScene extends CutsceneScene {
       build: (s) => {
         const o = s as OutroScene;
         const items = o.nightVillage(true);
-        // Mossback stands still among the houses, in the dark (under the night sheet); only his eyes shine
-        const [boss, eyes] = o.mossback(PLAY.x + 252, GROUND + 6, 1, 29, true) as [Phaser.GameObjects.Image, Phaser.GameObjects.Graphics?];
+        // Mossback stands in the forest behind the village, back among the trees on the skyline: the tree
+        // line (depth 3) hides his legs, only his head, horns and claws rise over it
+        const [boss, eyes] = o.mossback(PLAY.x + 268, GROUND + 4, 1, 2, true) as [Phaser.GameObjects.Image, Phaser.GameObjects.Graphics?];
         items.push(boss);
-        // the village falls asleep: every light (moon, stars, fire, lantern, the treasury's gold) slowly
-        // goes out under a black sheet, and only his two red eyes are left in the dark
+        // the village falls asleep: every light (moon, stars, lantern, the treasury's gold) slowly goes out
+        // under a black sheet. Only the campfire stays lit (the next shot is by that fire), and his two
+        // red eyes are left among the few things you can still see.
         const dark = o.add.rectangle(PLAY.x, PLAY.y, PLAY.width, PLAY.height, 0x000000).setOrigin(0).setDepth(38).setAlpha(0);
         o.tweens.add({ targets: dark, alpha: 1, duration: 3800, delay: 700, ease: 'Sine.easeIn' });
         items.push(dark);
+        for (const it of items) {                                                    // the fire itself, over the dark
+          if (it instanceof Phaser.GameObjects.Sprite && it.texture.key.startsWith('campfire')) it.setDepth(39);
+        }
+        const fireLight = o.add.graphics({ x: PLAY.x + 222, y: 134 }).setDepth(38.5).setAlpha(0);   // its own glow, once the rest is dark
+        for (let i = 4; i >= 1; i--) fireLight.fillStyle(0xff8a2a, 0.08).fillCircle(0, 0, 7 * i);
+        o.tweens.add({ targets: fireLight, alpha: 1, duration: 3000, delay: 1500 });
+        o.tweens.add({ targets: fireLight, scale: 1.08, yoyo: true, repeat: -1, duration: 420, ease: 'Sine.easeInOut' });
+        items.push(fireLight);
         if (eyes) {
           eyes.setDepth(40);
           const halo = o.add.graphics({ x: boss.x + 16.5, y: boss.y + 12 }).setDepth(39).setAlpha(0);   // between his eyes
