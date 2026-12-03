@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { PLAYER_SPEED, type ArmorId } from './game/rules';
-import { heroFrame, WALK, WALK_MS, type HeroFrame } from './heroFrames';
+import { heroFrame, leanFrame, WALK, WALK_MS, type HeroFrame } from './heroFrames';
 
 export type Keys = Record<string, Phaser.Input.Keyboard.Key>;
 
@@ -68,7 +68,39 @@ export function setHeroBase(p: Phaser.GameObjects.Sprite, key: string) {
   p.setTexture(frameKey(p.scene, key, (p.getData('frame') as HeroFrame | null) ?? null));
 }
 
+/** The strike pose for the current base look: the upper body leans toward the facing side (+1 px, or -1 when flipped). */
+function leanKey(scene: Phaser.Scene, key: string, shift: number): string {
+  const out = `${key}~lean${shift}`;
+  if (scene.textures.exists(out) || !scene.textures.exists(key)) return out;
+  const src = scene.textures.get(key).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+  const { width: w, height: h } = src;
+  if (w <= 8) return key;
+  const tex = scene.textures.createCanvas(out, w, h);
+  if (!tex) return key;
+  const ctx = tex.getContext();
+  ctx.drawImage(src, 0, 0);
+  const img = ctx.getImageData(0, 0, w, h);
+  img.data.set(leanFrame(img.data, w, h, shift));
+  ctx.putImageData(img, 0, 0);
+  tex.refresh();
+  return out;
+}
+
+/**
+ * A lean pose on top of the walk/idle frame. Two sources can ask for one: a swing (the upper body leans
+ * toward the aim) and a hit flinch (it leans back). The flinch wins while it lasts.
+ */
+export function setLean(p: Phaser.GameObjects.Sprite, source: 'swing' | 'hurt', on: boolean, shift = p.flipX ? -1 : 1) {
+  p.setData(source, on ? shift : 0);
+  const now = (p.getData('hurt') as number | undefined) || (p.getData('swing') as number | undefined) || 0;
+  if (now === ((p.getData('leanNow') as number | undefined) ?? 0)) return;
+  p.setData('leanNow', now);
+  const base = (p.getData('base') as string | undefined) ?? p.texture.key;
+  p.setTexture(now ? leanKey(p.scene, base, now) : frameKey(p.scene, base, (p.getData('frame') as HeroFrame | null) ?? null));
+}
+
 export function animateHero(p: Phaser.GameObjects.Sprite, moving: boolean) {
+  if (p.getData('leanNow')) return;
   const now = p.scene.time.now;
   let frame: HeroFrame | null;
   if (moving) {
@@ -77,8 +109,18 @@ export function animateHero(p: Phaser.GameObjects.Sprite, moving: boolean) {
   } else {
     p.setData('walkSince', 0);
     frame = null;
+    breathe(p, now);
   }
   if (frame === ((p.getData('frame') as HeroFrame | null) ?? null)) return;
   p.setData('frame', frame);
   p.setTexture(frameKey(p.scene, (p.getData('base') as string | undefined) ?? p.texture.key, frame));
+}
+
+/** Idle breathing: the whole hero lifts 1 px for half of every BREATH_MS, drawn by the origin so the body stays put. */
+const BREATH_MS = 700;
+export function breathe(p: Phaser.GameObjects.Sprite, now: number) {
+  const base = (p.getData('originY') as number | undefined) ?? p.originY;
+  if (p.getData('originY') === undefined) p.setData('originY', base);
+  const up = Math.floor(now / BREATH_MS) % 2 === 1 ? 1 / p.height : 0;
+  if (p.originY !== base + up) p.setOrigin(p.originX, base + up);
 }

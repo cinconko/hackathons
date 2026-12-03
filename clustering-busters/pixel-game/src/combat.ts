@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import * as R from './game/rules';
-import { lookOf, setHeroBase } from './player';
+import { lookOf, setHeroBase, setLean } from './player';
 import { sfx } from './media';
 import type { Keys } from './player';
 
@@ -33,6 +33,39 @@ const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
 
 const GRIP: Partial<Record<string, number>> = { fists: 0.5, bow: 0.6 };
 
+/** Held weapons are drawn at 8 directions (every 45 degrees), turned around their grip, so each step stays pixel-crisp. */
+const HELD_STEPS = 8;
+function heldFrameKey(scene: Phaser.Scene, id: string, grip: number, k: number): string {
+  const key = `held_${id}_r${k}`;
+  if (scene.textures.exists(key)) return key;
+  const src = scene.textures.get(`held_${id}`).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+  const w = src.width, h = src.height;
+  const S = Math.ceil(Math.hypot(w, h)) + 2;
+  const tex = scene.textures.createCanvas(key, S, S);
+  if (!tex) return `held_${id}`;
+  const ctx = tex.getContext();
+  const s0 = document.createElement('canvas');
+  s0.width = w; s0.height = h;
+  const c0 = s0.getContext('2d')!;
+  c0.drawImage(src, 0, 0);
+  const srcData = c0.getImageData(0, 0, w, h).data;
+  const out = ctx.createImageData(S, S);
+  const gx = grip * w, gy = h / 2;
+  const a = (k * Math.PI) / (HELD_STEPS / 2);
+  const cos = Math.cos(-a), sin = Math.sin(-a);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const dx = x + 0.5 - S / 2, dy = y + 0.5 - S / 2;
+    const sx = Math.floor(gx + dx * cos - dy * sin);
+    const sy = Math.floor(gy + dx * sin + dy * cos);
+    if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue;
+    const si = (sy * w + sx) * 4, di = (y * S + x) * 4;
+    out.data[di] = srcData[si]; out.data[di + 1] = srcData[si + 1]; out.data[di + 2] = srcData[si + 2]; out.data[di + 3] = srcData[si + 3];
+  }
+  ctx.putImageData(out, 0, 0);
+  tex.refresh();
+  return key;
+}
+
 export function handOf(p: Phaser.GameObjects.Sprite, leftHand: boolean) {
   const w = p.frame.width;
   const h = p.frame.height;
@@ -49,7 +82,7 @@ export class Combat {
   private weaponReadyAt: Partial<Record<R.WeaponId, number>> = {};
   private specialReadyAt: Partial<Record<R.SpecialId, number>> = {};
   private swingUntil = 0;
-  private swingKind: 'sweep' | 'jab' | 'recoil' = 'sweep';
+  private swingKind: 'sweep' | 'heavy' | 'thrust' | 'jab' | 'recoil' = 'sweep';
   private swingAngle = 0;
   private readonly aimG: Phaser.GameObjects.Graphics;
   private readonly held: Phaser.GameObjects.Image;
@@ -141,15 +174,25 @@ export class Combat {
     const left = this.swingUntil - now;
     if (left > 0) {
       const k = 1 - left / SWING_MS;
-      if (this.swingKind === 'sweep') rot = this.swingAngle - 0.9 + 1.8 * easeOut(k);
+      // Blades wind back a little, then cut through. Heavy weapons wind back wide and come down slower.
+      // Spears thrust straight out and pull back. Fists jab. Ranged weapons recoil.
+      if (this.swingKind === 'sweep') {
+        rot = k < 0.25 ? this.swingAngle + 0.45 * easeOut(k / 0.25)
+          : this.swingAngle + 0.45 - 1.35 * easeOut((k - 0.25) / 0.75);
+      } else if (this.swingKind === 'heavy') {
+        rot = k < 0.4 ? this.swingAngle + 1.1 * easeOut(k / 0.4)
+          : this.swingAngle + 1.1 - 2.2 * easeOut((k - 0.4) / 0.6);
+      } else if (this.swingKind === 'thrust') push = 10 * (k < 0.4 ? k / 0.4 : 1 - (k - 0.4) / 0.6);
       else if (this.swingKind === 'jab') push = 7 * Math.sin(Math.PI * k);
       else push = -3 * (1 - k);
     }
+    setLean(p as Phaser.GameObjects.Sprite, 'swing', left > 0);
     const hand = handOf(p, Math.cos(a) < 0);
     const up = Math.abs(d.y) > Math.abs(d.x) * 1.2 && d.y < 0;
-    this.held.setTexture(`held_${w.id}`).setOrigin(GRIP[w.id] ?? 1.5 / this.held.frame.width, 0.5)
-      .setPosition(hand.x + Math.cos(a) * push, hand.y + Math.sin(a) * push)
-      .setRotation(rot).setFlipY(Math.cos(rot) < 0).setDepth(up ? p.depth - 1 : p.depth + 1);
+    const step = ((Math.round(rot / (Math.PI / 4)) % HELD_STEPS) + HELD_STEPS) % HELD_STEPS;
+    const grip = GRIP[w.id] ?? 1.5 / this.held.frame.width;
+    this.held.setTexture(heldFrameKey(this.scene, w.id, grip, step)).setOrigin(0.5, 0.5).setRotation(0).setFlipY(false)
+      .setPosition(hand.x + Math.cos(a) * push, hand.y + Math.sin(a) * push).setDepth(up ? p.depth - 1 : p.depth + 1);
 
     const A = this.o.area;
     const ptr = this.scene.input.activePointer;
@@ -169,7 +212,7 @@ export class Combat {
     this.swingAngle = Math.atan2(dir.y, dir.x);
     this.swingUntil = now + SWING_MS;
     if (w.kind === 'melee') {
-      this.swingKind = w.id === 'fists' ? 'jab' : 'sweep';
+      this.swingKind = w.id === 'fists' ? 'jab' : w.id === 'spear' ? 'thrust' : w.id === 'mace' || w.id === 'warHammer' ? 'heavy' : 'sweep';
       sfx(this.scene, 'swing', 0.4);
       this.melee(dir, w, dmg);
     } else {
