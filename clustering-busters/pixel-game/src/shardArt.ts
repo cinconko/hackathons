@@ -48,9 +48,28 @@ export const THROWN_RING_COLORS: Readonly<Record<string, number>> = {
   g: 0x9b6626, // shaded brass
 };
 
-/** The thrown ring as pixels to paint. */
-export function thrownRingPixels(): { x: number; y: number; color: number }[] {
+/**
+ * The thrown ring spins like a tossed coin: face on, turned, edge on, turned back. Three drawn frames
+ * (5, 3 and 1 pixel wide) instead of rotating the sprite, so every pixel stays sharp. The gem stays on top.
+ */
+export const THROWN_RING_FRAMES = [
+  THROWN_RING,
+  ['..k..', '.LGg.', '.L.g.', '.G.g.', '.ggg.'],
+  ['..k..', '..L..', '..G..', '..G..', '..g..'],
+] as const;
+
+/** Which spin frame to show at `ms` (each ring has its own `phase`): 0, 1, 2, 1, 0, 1, 2, 1, ... */
+export const SPIN_STEP_MS = 70;
+export function spinFrame(ms: number, phase = 0, stepMs: number = SPIN_STEP_MS): 0 | 1 | 2 {
+  return ([0, 1, 2, 1] as const)[Math.floor((ms + phase) / stepMs) % 4];
+}
+
+/** One spin frame of the thrown ring as pixels to paint (frame 0 is the face-on ring). */
+export function thrownRingPixels(frame: 0 | 1 | 2 = 0): { x: number; y: number; color: number }[] {
   const out: { x: number; y: number; color: number }[] = [];
-  THROWN_RING.forEach((row, y) => Array.from(row).forEach((c, x) => { if (c !== '.') out.push({ x, y, color: THROWN_RING_COLORS[c] }); }));
+  THROWN_RING_FRAMES[frame].forEach((row, y) => Array.from(row).forEach((c, x) => { if (c !== '.') out.push({ x, y, color: THROWN_RING_COLORS[c] }); }));
   return out;
 }
+
+/** The texture key of a spin frame: 'bullet' is the face-on ring every other part of the game knows. */
+export const thrownRingKey = (frame: 0 | 1 | 2) => (frame === 0 ? 'bullet' : `bullet_${frame}`);
