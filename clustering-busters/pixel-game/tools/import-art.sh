@@ -30,7 +30,7 @@ make Grass.png            grass           32x32   tile
 make WoodenFloor.jpg      floor_wood      64x36   tile
 make WoodenWall.png       wall_wood       30x20   tile
 make Path_1.png           path_dirt       32x32   ttile
-make Path_2Ver02.png      path_cobble     40x40   ttile
+make Path_2.png           path_cobble     40x40   ttile
 make Path_3.png           path_brick      40x40   ttile
 make Sky03.avif           sky             312x172 cover
 
