@@ -134,6 +134,12 @@ export class BootScene extends Phaser.Scene {
 
     tex('key', 9, 5, () => { px(GOLD, 0, 0, 4, 5); px(0x000000, 1, 1, 2, 3); px(GOLD, 4, 2, 5, 1); px(GOLD, 6, 3, 1, 2); px(GOLD, 8, 3, 1, 2); px(0xfff1a8, 0, 0); });
     tex('bullet', 4, 4, () => { g.fillStyle(0xff4f7a).fillCircle(2, 2, 2); px(0xffffff, 1, 1); });
+    // a shard of a broken ring, point to the right: gold band (the rings' colours), pink at the tip. The boss's bullets and the ball in his fist.
+    tex('shard', 9, 5, () => {
+      const SHARD = ['..HHHB...', '.HBBBDBP.', 'HBD.DDBPP', 'BD...DDP.', 'D........'];
+      const C: Record<string, number> = { H: 0xfff3c4, B: 0xffcc44, D: 0xb8862a, P: 0xff4f7a };
+      SHARD.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') px(C[c], x, y); }));
+    });
     tex('arrow', 8, 3, () => { px(0xd9c08c, 1, 1, 5, 1); px(0xe0e0e0, 6, 0, 2, 3); px(0xff4444, 0, 0, 1, 3); });
     tex('bomb', 6, 6, () => { g.fillStyle(0x222233).fillCircle(3, 3, 3); px(0x666688, 1, 1); px(0xffaa33, 4, 0); });
     tex('blast', 48, 48, () => { g.fillStyle(0xffaa33, 0.9).fillCircle(24, 24, 22); g.fillStyle(0xffffff, 0.8).fillCircle(24, 24, 11); });
