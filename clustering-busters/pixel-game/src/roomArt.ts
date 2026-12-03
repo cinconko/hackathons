@@ -1,13 +1,11 @@
 import type Phaser from 'phaser';
 import { PLAY } from './config';
 import { STALL, WALL, type Prop, type RoomLook } from './game/rooms';
-import { DARK, kit, TILE, WOOD as WOOD_T } from './villageArt';
+import { DARK, GOLDT, kit, TILE, WOOD as WOOD_T } from './villageArt';
 
 type G = Phaser.GameObjects.Graphics;
 
 const OUT = 0x2a1615;
-const WOOD = 0x7a5530;
-const WOOD_DARK = 0x5a3a1a;
 const BRASS = 0x9b6626;
 const GOLD = 0xd29e40;
 const BONE = 0xccc4bc;
@@ -42,7 +40,7 @@ export function paintRoom(g: G, look: RoomLook): { torches: { x: number; y: numb
   const village = kit(g);
   for (const prop of [...look.props].sort((a, b) => (order[a.kind] ?? 2) - (order[b.kind] ?? 2) || a.y - b.y)) {
     if (prop.kind === 'kennel') paintKennel(village, prop.x, prop.y);
-    else paintProp(px, prop);
+    else if (!paintWooden(village, prop)) paintProp(px, prop);
     if (prop.kind === 'torch') torches.push({ x: prop.x, y: prop.y - 4 });
   }
   return { torches };
@@ -60,23 +58,6 @@ function paintProp(px: Px, { kind, x, y }: Prop) {
       break;
     case 'bowl':
       px(OUT, x - 4, y - 1, 9, 4); px(BRASS, x - 3, y, 7, 2); px(0x2d6fa3, x - 2, y, 5, 1);
-      break;
-    case 'post':
-      px(OUT, x - 1, y - 9, 4, 11); px(WOOD_DARK, x, y - 8, 2, 9); px(WOOD, x, y - 8, 1, 9);
-      for (let i = 0; i < 4; i++) px(i % 2 ? IRON : IRON_LIGHT, x + 2 + i * 2, y - 6 + i * 2, 2, 1);
-      break;
-    case 'barrel':
-      px(OUT, x - 5, y - 6, 10, 12); px(0x694b22, x - 4, y - 5, 8, 10); px(BRASS, x - 3, y - 5, 2, 10);
-      px(IRON, x - 4, y - 3, 8, 1); px(IRON, x - 4, y + 2, 8, 1); px(IRON_LIGHT, x - 3, y - 3, 2, 1);
-      break;
-    case 'table':
-      px(OUT, x - 13, y - 4, 26, 6); px(WOOD, x - 12, y - 3, 24, 3); px(WOOD_DARK, x - 12, y, 24, 1);
-      px(OUT, x - 11, y + 2, 2, 5); px(OUT, x + 9, y + 2, 2, 5);
-      px(GOLD, x - 6, y - 7, 3, 4); px(BONE, x - 6, y - 7, 3, 1); px(GOLD, x + 3, y - 7, 3, 4); px(BONE, x + 3, y - 7, 3, 1);
-      break;
-    case 'rack':
-      px(OUT, x - 12, y - 9, 24, 3); px(WOOD, x - 11, y - 8, 22, 1); px(OUT, x - 12, y + 3, 24, 3); px(WOOD, x - 11, y + 4, 22, 1);
-      for (const dx of [-7, 0, 7]) { px(WOOD_DARK, x + dx, y - 12, 1, 16); px(IRON_LIGHT, x + dx - 1, y - 14, 3, 3); }
       break;
     case 'torch':
       px(OUT, x - 2, y, 4, 3); px(BRASS, x - 1, y + 1, 2, 2);
@@ -120,20 +101,20 @@ const FISH_DARK = 0x5188af;
 
 /** The fisherman's table (cloth in the room's colour) and his bucket of fish: always there. */
 export function paintStall(g: G, cloth: number) {
-  const px = (c: number, x: number, y: number, w = 1, h = 1, a = 1) => g.fillStyle(c, a).fillRect(Math.round(x), Math.round(y), w, h);
+  const k = kit(g);
+  const { px, block } = k;
   const { x, y } = STALL.table;
   px(0x000000, x - 15, y + 9, 31, 2, 0.3);
-  px(OUT, x - 15, y - 5, 31, 9);
-  px(WOOD, x - 14, y - 4, 29, 3);
-  px(WOOD_DARK, x - 14, y - 1, 29, 1);
-  px(cloth, x - 14, y, 29, 4);
-  for (let i = 0; i < 29; i += 3) px(GOLD, x - 14 + i, y + 3, 1, 1);
-  px(OUT, x - 13, y + 4, 2, 6); px(OUT, x + 12, y + 4, 2, 6);
+  px(DARK, x - 13, y + 3, 3, 7); px(WOOD_T.s, x - 12, y + 3, 1, 6);
+  px(DARK, x + 11, y + 3, 3, 7); px(WOOD_T.s, x + 12, y + 3, 1, 6);
+  block(x - 15, y - 5, 31, 5, WOOD_T);
+  px(DARK, x - 15, y, 31, 5); px(cloth, x - 14, y, 29, 4);
+  px(0xffffff, x - 14, y, 29, 1, 0.18);
+  for (let i = 0; i < 29; i += 3) px(GOLDT.m, x - 14 + i, y + 4, 1, 1);
   const b = STALL.bucket;
-  px(OUT, b.x - 5, b.y - 5, 11, 10); px(0x694b22, b.x - 4, b.y - 4, 9, 8); px(IRON, b.x - 4, b.y - 2, 9, 1); px(IRON, b.x - 4, b.y + 2, 9, 1);
-  px(0x2d6fa3, b.x - 3, b.y - 4, 7, 1);
-  px(FISH, b.x - 2, b.y - 7, 1, 3); px(FISH_DARK, b.x - 3, b.y - 8, 3, 1);
-  px(FISH, b.x + 2, b.y - 6, 1, 2); px(FISH_DARK, b.x + 1, b.y - 7, 3, 1);
+  bucket(k, b.x, b.y);
+  px(FISH, b.x - 2, b.y - 8, 1, 3); px(FISH_DARK, b.x - 3, b.y - 9, 3, 1);
+  px(FISH, b.x + 2, b.y - 7, 1, 2); px(FISH_DARK, b.x + 1, b.y - 8, 3, 1);
 }
 
 /** What he lays on the table while he is here: a fish and the four things he sells. */
@@ -163,4 +144,58 @@ function paintKennel(k: ReturnType<typeof kit>, x: number, y: number) {
   px(0x120c08, x - 2, y + 3, 4, 5); px(0x120c08, x - 1, y + 2, 2, 1);
   px(WOOD_T.l, x - 4, y + 3, 1, 4);
   px(DARK, x - 3, y - 2, 6, 3); px(GOLD, x - 2, y - 1, 4, 1);
+}
+
+type Kit = ReturnType<typeof kit>;
+
+/** A round-shouldered wooden tub (barrel, bucket): no square corners, lit from the upper left, iron bands. */
+function tub(k: Kit, x: number, y: number, w: number, h: number) {
+  const { px } = k;
+  const l = x - Math.floor(w / 2);
+  const t = y - Math.floor(h / 2);
+  px(0x000000, l, t + h, w, 2, 0.3);
+  px(DARK, l + 1, t, w - 2, h); px(DARK, l, t + 1, w, h - 2);
+  px(WOOD_T.m, l + 1, t + 1, w - 2, h - 2);
+  px(WOOD_T.l, l + 1, t + 1, 2, h - 2); px(WOOD_T.s, l + w - 2, t + 1, 1, h - 2);
+  px(IRON_LIGHT, l + 1, t + 2, w - 2, 1); px(IRON_LIGHT, l + 1, t + h - 3, w - 2, 1);
+  px(0xffffff, l + 1, t + 2, 1, 1, 0.5);
+  return { l, t };
+}
+
+function bucket(k: Kit, x: number, y: number) {
+  const { l, t } = tub(k, x, y, 11, 9);
+  k.px(WOOD_T.s, l + 1, t + 1, 9, 1); k.px(0x2d6fa3, l + 2, t + 1, 7, 1);
+}
+
+/** Wooden props in the village kit style. Returns false for props it does not draw. */
+function paintWooden(k: Kit, { kind, x, y }: Prop): boolean {
+  const { px, block } = k;
+  switch (kind) {
+    case 'barrel': {
+      const { l, t } = tub(k, x, y, 10, 12);
+      px(WOOD_T.s, l + 2, t, 6, 1); px(WOOD_T.l, l + 3, t, 3, 1);
+      return true;
+    }
+    case 'post':
+      px(0x000000, x - 2, y + 2, 6, 1, 0.3);
+      block(x - 1, y - 9, 4, 11, WOOD_T);
+      px(DARK, x - 2, y - 9, 6, 1);
+      for (let i = 0; i < 4; i++) px(i % 2 ? IRON : IRON_LIGHT, x + 3 + i * 2, y - 6 + i * 2, 2, 1);
+      return true;
+    case 'table':
+      px(0x000000, x - 12, y + 7, 25, 2, 0.3);
+      px(DARK, x - 11, y + 1, 3, 6); px(DARK, x + 9, y + 1, 3, 6);
+      px(WOOD_T.s, x - 10, y + 1, 1, 5); px(WOOD_T.s, x + 10, y + 1, 1, 5);
+      block(x - 13, y - 4, 26, 6, WOOD_T);
+      for (const dx of [-6, 3]) { block(x + dx, y - 9, 4, 5, GOLDT); px(0xffffff, x + dx + 1, y - 9, 2, 1); px(DARK, x + dx + 4, y - 7, 1, 2); }
+      return true;
+    case 'rack':
+      px(0x000000, x - 12, y + 6, 24, 2, 0.3);
+      for (const dx of [-7, 0, 7]) { px(DARK, x + dx - 1, y - 12, 3, 16); px(IRON_LIGHT, x + dx, y - 11, 1, 14); px(DARK, x + dx - 2, y - 15, 5, 4); px(IRON_LIGHT, x + dx - 1, y - 14, 3, 2); px(0xffffff, x + dx - 1, y - 14, 1, 1); }
+      block(x - 12, y - 9, 24, 3, WOOD_T);
+      block(x - 12, y + 3, 24, 3, WOOD_T);
+      return true;
+    default:
+      return false;
+  }
 }

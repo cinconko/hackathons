@@ -6,6 +6,7 @@ const FIRE_FRAMES: readonly FireFrame[] = ['still', 'left', 'right', 'low'];
 import { CATALOG, RARITY_ORDER, STAGES, type ArmorId, type CatalogId } from '../game/rules';
 import { mediaStatus, ROBES } from '../media';
 import { paintRing, RING_LOOKS, RING_SIZE } from '../ringArt';
+import { crackPoints, shardPixels } from '../shardArt';
 import { pondTile, WATER_SIZE } from '../waterArt';
 import { FOE_FRAMES, foeImage, type FoeLook } from '../foeArt';
 import { loadSave, updateSave } from '../save';
@@ -164,6 +165,15 @@ export class BootScene extends Phaser.Scene {
     tex('sparkle', 5, 5, () => { px(0xffffff, 2, 0, 1, 5); px(0xffffff, 0, 2, 5, 1); px(GOLD, 2, 2); });
 
     for (const r of RARITY_ORDER) tex(`ring_${r}`, RING_SIZE, RING_SIZE, () => paintRing(RING_LOOKS[r], (c, x, y) => px(c, x, y)));
+    // Broken rings (Mossback's cracked ring and ring shatter): the gold treasury ring, cracked and in halves.
+    const stolen = RING_LOOKS.superRare;
+    tex('ring_cracked', RING_SIZE, RING_SIZE, () => {
+      paintRing(stolen, (c, x, y) => px(c, x, y));
+      for (const p of crackPoints()) px(0x2a1615, p.x, p.y);
+    });
+    for (const side of ['left', 'right'] as const) {
+      tex(`shard_${side}`, RING_SIZE, RING_SIZE, () => { for (const p of shardPixels(side)) px(stolen[p.part], p.x, p.y); });
+    }
 
     tex('fisher', 14, 18, () => {
       px(0xe8c34a, 3, 0, 8, 2); px(0xc9a136, 1, 2, 12, 1); px(0xf2c79a, 4, 3, 6, 3); px(0x000000, 5, 4); px(0x000000, 8, 4);
