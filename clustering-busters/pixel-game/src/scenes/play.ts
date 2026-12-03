@@ -214,7 +214,8 @@ export class PlayScene extends Phaser.Scene {
     this.physics.add.overlap(this.player, this.bullets, (_p, b) => { asSprite(b).destroy(); this.hurtPlayer(R.BULLET_DMG); });
     this.physics.add.overlap(this.player, this.boss, () => { if (this.hurtPlayer(R.CONTACT_DMG)) this.kickBoss('smash', this.angleToPlayer(), 240); });
     this.physics.add.overlap(this.player, this.pickups, (_p, item) => this.collect(asSprite(item)));
-    this.foeGroup = this.physics.add.group();
+    // Adding a sprite to a physics group resets its body to the group's defaults, so the walls go here.
+    this.foeGroup = this.physics.add.group({ collideWorldBounds: true });
     this.physics.add.collider(this.foeGroup, this.foeGroup);
     this.physics.add.overlap(this.player, this.foeGroup, (_p, f) => {
       const foe = asSprite(f).getData('foe') as Foe;
