@@ -359,6 +359,39 @@ export const STAGES: Readonly<Record<Stage, StageInfo>> = {
   3: { name: 'Mossback, furious', color: 0xd83a3a, speed: 46, shotEveryMs: 800, ballSpeed: 70, pattern: 'spiral', dashEveryMs: 3200 },
 };
 
+// Stage 2's ring boomerang: every fourth attack he hurls a giant stolen ring that flies out,
+// hangs spinning, then flies back to wherever he is now. Warned like everything else.
+// Kept weaker than the furious stage: one hit per throw, less than a single ball.
+export const BOOMERANG = { every: 4, warnMs: 750, range: 100, outMs: 650, hangMs: 260, backSpeed: 110, dmg: 10, hitR: 6 } as const;
+
+/** How far out the ring is (0..1) at `t` ms into its flight: fast at first, slowing to a stop. */
+export function boomerangOut(t: number, outMs: number = BOOMERANG.outMs): number {
+  const k = Math.min(Math.max(t / outMs, 0), 1);
+  return 1 - (1 - k) * (1 - k);
+}
+
+/** How far (up to `range`) a throw from `from` along `angle` can go before leaving `area`. */
+export function reachInside(from: { x: number; y: number }, angle: number, range: number, area: { x: number; y: number; width: number; height: number }): number {
+  const dx = Math.cos(angle);
+  const dy = Math.sin(angle);
+  let reach = range;
+  if (dx > 1e-9) reach = Math.min(reach, (area.x + area.width - from.x) / dx);
+  if (dx < -1e-9) reach = Math.min(reach, (area.x - from.x) / dx);
+  if (dy > 1e-9) reach = Math.min(reach, (area.y + area.height - from.y) / dy);
+  if (dy < -1e-9) reach = Math.min(reach, (area.y - from.y) / dy);
+  return Math.max(0, reach);
+}
+
+/** A spin in whole quarter turns (one every `stepMs`), so pixel art stays sharp while it turns. */
+export function quarterTurn(ms: number, stepMs: number): number {
+  return (Math.floor(ms / stepMs) % 4) * (Math.PI / 2);
+}
+
+/** Stage 2 throws its ring on every `every`-th attack; the others stay aimed throws. */
+export function stageTwoMove(attack: number): 'aimed' | 'boomerang' {
+  return attack > 0 && attack % BOOMERANG.every === 0 ? 'boomerang' : 'aimed';
+}
+
 export type FinaleMove = 'giantBall' | 'slamRain';
 export const FINALE = {
   firstAfterMs: 4000,

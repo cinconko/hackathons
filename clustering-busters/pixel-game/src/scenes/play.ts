@@ -29,7 +29,9 @@ const SPECIAL_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EI
 
 const asSprite = (o: unknown) => o as Sprite;
 
-interface Telegraph { kind: 'aimed' | 'dash' | 'ring'; angle: number; fireAt: number; from: number }
+interface Telegraph { kind: 'aimed' | 'dash' | 'ring' | 'boomerang'; angle: number; fireAt: number; from: number }
+interface Boomer { img: Phaser.GameObjects.Image; x0: number; y0: number; ex: number; ey: number; x: number; y: number; phase: 'out' | 'hang' | 'back'; at: number; hit: boolean }
+const BIG_RING = 'ring_superRare';
 interface BossKick { kind: 'smash' | 'throw' | 'slam' | 'flick'; angle: number; at: number; ms: number }
 const RING_BALLS = 10;
 const SPIRAL_ARMS = 4;
@@ -79,6 +81,8 @@ export class PlayScene extends Phaser.Scene {
   private knockUntil = 0;
   private spiralAngle = 0;
   private telegraph: Telegraph | null = null;
+  private boomer: Boomer | null = null;
+  private stage2Attacks = 0;
   private bossView!: Phaser.GameObjects.Image;
   private heldBall!: Phaser.GameObjects.Image;
   private finale: { kind: R.FinaleMove; phase: 'charge' | 'rise' | 'hunt' | 'lock' | 'fall'; at: number; dealt: number; x: number; y: number } | null = null;
@@ -157,6 +161,8 @@ export class PlayScene extends Phaser.Scene {
     this.dashUntil = 0;
     this.knockUntil = 0;
     this.spiralAngle = 0;
+    this.boomer = null;
+    this.stage2Attacks = 0;
     this.telegraph = null;
     this.bossKick = null;
     this.finale = null;
@@ -380,7 +386,7 @@ export class PlayScene extends Phaser.Scene {
     this.movePlayer();
     this.actionKeys();
     if (this.wave < 3) this.updateWaves();
-    else if (this.bossFighting()) { this.updateBoss(); this.animateBoss(delta); this.updateFinaleWorld(); }
+    else if (this.bossFighting()) { this.updateBoss(); this.animateBoss(delta); this.updateFinaleWorld(); this.updateBoomerang(delta); }
     if (!this.bossDead) this.updateEffects();
     this.updateRetailer();
     this.cleanupProjectiles();
@@ -552,7 +558,7 @@ export class PlayScene extends Phaser.Scene {
     const t = this.telegraph;
     const kick = this.bossKick?.kind;
     const moving = (this.boss.body as Body).velocity.length() > 4;
-    const hands = t?.kind === 'ring' || this.finale?.kind === 'giantBall' || kick === 'smash' || kick === 'throw' || kick === 'slam' || kick === 'flick' ? 'spread'
+    const hands = t?.kind === 'ring' || t?.kind === 'boomerang' || this.finale?.kind === 'giantBall' || kick === 'smash' || kick === 'throw' || kick === 'slam' || kick === 'flick' ? 'spread'
       : t?.kind === 'aimed' || t?.kind === 'dash' || now < this.dashUntil || near ? 'grab'
       : ['a', 'b', 'a', 'c'][Math.floor(now / (moving ? 150 : 280)) % 4];
     if (hands === this.bossHands) return;
@@ -598,6 +604,9 @@ export class PlayScene extends Phaser.Scene {
       Object.assign(goal, { sx: 1 - 0.04 * wound, sy: 1 + 0.12 * wound, dy: -3 * wound });
       const scale = 1 + 1.2 * wound;
       ball = { at: { x: PlayScene.OVERHEAD.x, y: PlayScene.OVERHEAD.y - 2 * scale }, scale };
+    } else if (t?.kind === 'boomerang') {
+      Object.assign(goal, { sx: 1 - 0.04 * wound, sy: 1 + 0.1 * wound, dy: -3 * wound, rot: -0.15 * side(t.angle) * wound });
+      ball = { at: { x: PlayScene.OVERHEAD.x, y: PlayScene.OVERHEAD.y - 6 }, scale: 2 };
     } else if (t?.kind === 'aimed') {
       const s = side(t.angle);
       Object.assign(goal, { rot: -0.22 * s * wound, dx: -3 * s * wound, dy: -1, sy: 1.04 });
@@ -640,6 +649,8 @@ export class PlayScene extends Phaser.Scene {
     }
     this.bossView.setPosition(Math.round(this.boss.x + dx), Math.round(this.boss.y + dy)).setRotation(rot).setScale(sx, sy);
     this.heldBall.setVisible(!!ball);
+    const ringUp = t?.kind === 'boomerang';
+    this.heldBall.setTexture(ringUp ? BIG_RING : 'bullet').setRotation(ringUp ? R.quarterTurn(now, 140) : 0);
     if (ball) { const at = this.onBoss(ball.at); this.heldBall.setPosition(Math.round(at.x), Math.round(at.y)).setScale(ball.scale); }
     this.animateHands(near);
   }
@@ -783,6 +794,58 @@ export class PlayScene extends Phaser.Scene {
     this.dark.setAlpha(0);
   }
 
+  /** Where the thrown ring stops: `range` along the throw, cut short at the arena wall (same direction). */
+  private boomerangEnd(from: { x: number; y: number }, angle: number) {
+    const B = R.BOOMERANG;
+    const dist = R.reachInside(from, angle, B.range, {
+      x: PLAY.x + WALL + B.hitR, y: PLAY.y + B.hitR, width: PLAY.width - WALL - 2 * B.hitR, height: PLAY.height - 2 * B.hitR,
+    });
+    return { x: from.x + Math.cos(angle) * dist, y: from.y + Math.sin(angle) * dist };
+  }
+
+  private throwBoomerang(angle: number) {
+    const from = this.onBoss(PlayScene.OVERHEAD);
+    const end = this.boomerangEnd(from, angle);
+    const img = this.add.image(from.x, from.y, BIG_RING).setScale(2).setDepth(11);
+    this.boomer = { img, x0: from.x, y0: from.y, ex: end.x, ey: end.y, x: from.x, y: from.y, phase: 'out', at: this.fightMs, hit: false };
+    this.kickBoss('throw', angle, 260);
+    sfx(this, 'launch', 0.6);
+  }
+
+  // Out along the warned line, a spinning pause, then back to wherever he stands now.
+  private updateBoomerang(delta: number) {
+    const b = this.boomer;
+    if (!b) return;
+    const B = R.BOOMERANG;
+    const now = this.fightMs;
+    if (b.phase === 'out') {
+      const k = R.boomerangOut(now - b.at);
+      b.x = b.x0 + (b.ex - b.x0) * k;
+      b.y = b.y0 + (b.ey - b.y0) * k;
+      if (now - b.at >= B.outMs) Object.assign(b, { phase: 'hang', at: now });
+    } else if (b.phase === 'hang') {
+      if (now - b.at >= B.hangMs) Object.assign(b, { phase: 'back', at: now });
+    } else {
+      const step = (B.backSpeed * delta) / 1000;
+      const d = Phaser.Math.Distance.Between(b.x, b.y, this.boss.x, this.boss.y);
+      if (d <= step + 4) {
+        this.dropBoomerang();
+        this.kickBoss('flick', 0, 160);
+        this.nextShotAt = Math.max(this.nextShotAt, now + 600);
+        return;
+      }
+      b.x += ((this.boss.x - b.x) / d) * step;
+      b.y += ((this.boss.y - b.y) / d) * step;
+    }
+    b.img.setPosition(Math.round(b.x), Math.round(b.y)).setRotation(R.quarterTurn(now, 70));
+    if (!b.hit && Phaser.Math.Distance.Between(b.x, b.y, this.player.x, this.player.y) < B.hitR + 4 && this.hurtPlayer(B.dmg)) b.hit = true;
+  }
+
+  private dropBoomerang() {
+    this.boomer?.img.destroy();
+    this.boomer = null;
+  }
+
   private shockwave(x: number, y: number, radius: number, color: number) {
     const c = this.add.circle(x, y, 4).setStrokeStyle(2, color, 0.9).setDepth(12);
     this.tweens.add({ targets: c, scale: radius / 4, alpha: 0, duration: 320, ease: 'Quad.easeOut', onComplete: () => c.destroy() });
@@ -810,7 +873,7 @@ export class PlayScene extends Phaser.Scene {
         for (let i = 0; i < RING_BALLS; i++) this.bullet(this.boss.x, this.boss.y, (i / RING_BALLS) * Math.PI * 2, st.ballSpeed);
         this.kickBoss('slam', 0, 240);
         this.cameras.main.shake(80, 0.006);
-      }
+      } else if (t.kind === 'boomerang') this.throwBoomerang(t.angle);
       else { body.setVelocity(Math.cos(t.angle) * DASH_SPEED, Math.sin(t.angle) * DASH_SPEED); this.dashUntil = now + DASH_MS; this.dashAngle = t.angle; }
       return;
     }
@@ -823,10 +886,16 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
     this.physics.moveToObject(this.boss, this.player, st.speed * slow);
-    if (now >= this.nextShotAt && now >= this.bossInvulnUntil) {
+    if (now >= this.nextShotAt && now >= this.bossInvulnUntil && !this.boomer) {
       this.nextShotAt = now + st.shotEveryMs / slow;
       const angle = Phaser.Math.Angle.Between(this.boss.x, this.boss.y, this.player.x, this.player.y);
-      if (st.pattern === 'aimed') this.telegraph = { kind: 'aimed', angle, fireAt: now + R.TELEGRAPH_MS, from: now };
+      if (st.pattern === 'aimed') {
+        // The ring leaves from over his head, so aim it from there, not from his body.
+        const over = this.onBoss(PlayScene.OVERHEAD);
+        this.telegraph = R.stageTwoMove(++this.stage2Attacks) === 'boomerang'
+          ? { kind: 'boomerang', angle: Phaser.Math.Angle.Between(over.x, over.y, this.player.x, this.player.y), fireAt: now + R.BOOMERANG.warnMs, from: now }
+          : { kind: 'aimed', angle, fireAt: now + R.TELEGRAPH_MS, from: now };
+      }
       else if (st.pattern === 'ring') this.telegraph = { kind: 'ring', angle, fireAt: now + 350, from: now };
       else {
         for (let i = 0; i < SPIRAL_ARMS; i++) this.bullet(this.boss.x, this.boss.y, this.spiralAngle + (i * Math.PI * 2) / SPIRAL_ARMS, st.ballSpeed);
@@ -870,6 +939,7 @@ export class PlayScene extends Phaser.Scene {
     this.stage = next;
     this.applyBossTexture();
     this.telegraph = null;
+    this.dropBoomerang();
     this.bossInvulnUntil = this.fightMs + 1200;
     this.nextShotAt = this.fightMs + 1500;
     this.nextDashAt = this.fightMs + R.STAGES[next].dashEveryMs;
@@ -885,6 +955,7 @@ export class PlayScene extends Phaser.Scene {
   private killBoss() {
     this.bossDead = true;
     this.telegraph = null;
+    this.dropBoomerang();
     this.endFinale();
     this.heldBall.setVisible(false);
     this.bullets.clear(true, true);
@@ -1156,6 +1227,11 @@ export class PlayScene extends Phaser.Scene {
         const r = 14 + 8 * wound;
         t.lineStyle(1, 0xff3a3a, 0.4 + pulse).strokeCircle(b.x, b.y, r);
         for (let i = 0; i < RING_BALLS; i++) ray(b.x, b.y, (i / RING_BALLS) * Math.PI * 2, r, r + 10 + 30 * wound, 0.3 + pulse);
+      } else if (tg.kind === 'boomerang') {
+        const from = this.onBoss(PlayScene.OVERHEAD);
+        const end = this.boomerangEnd(from, tg.angle);
+        t.lineStyle(2, 0xff3a3a, pulse).lineBetween(from.x, from.y, end.x, end.y);
+        t.lineStyle(1, 0xff3a3a, 0.4 + pulse).strokeCircle(end.x, end.y, R.BOOMERANG.hitR + 2);
       } else if (tg.kind === 'aimed') {
         const o = this.throwHand(tg.angle);
         for (const off of [-0.25, 0, 0.25]) ray(o.x, o.y, tg.angle + off, 0, 150, pulse);
@@ -1173,6 +1249,8 @@ export class PlayScene extends Phaser.Scene {
         for (let i = 0; i < SPIRAL_ARMS; i++) ray(b.x, b.y, this.spiralAngle + (i * Math.PI * 2) / SPIRAL_ARMS, 14, 14 + 26 * k, 0.15 + 0.6 * k);
       }
     }
+    const bm = this.boomer;
+    if (bm && bm.phase !== 'out') t.lineStyle(1, 0xff3a3a, 0.2 + 0.4 * pulse).lineBetween(bm.x, bm.y, b.x, b.y);
     const fin = this.finale;
     const burstMark = (x: number, y: number) => {
       t.lineStyle(1, 0xff3a3a, 0.4 + pulse).strokeCircle(x, y, 9);
@@ -1341,6 +1419,7 @@ export class PlayScene extends Phaser.Scene {
     this.ended = true;
     this.heldBall.setVisible(false);
     this.endFinale();
+    this.dropBoomerang();
     const found = [...this.rings];
     updateSave((s) => ({ ...s, wallet: this.wallet, lifetimeRings: R.addRings(s.lifetimeRings, found) }));
 
