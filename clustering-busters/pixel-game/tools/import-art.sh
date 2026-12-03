@@ -61,8 +61,10 @@ for c in DarkBlue Gray Green Orange Red Special; do
 done
 
 # The boss: one picture; boot makes the stage colours, the key and the hit flash, the arena moves it.
-# Armor you can see on the hero (front view; it serves every direction). 16 tall: a little shorter than the merchant (18).
-for m in copper bronze iron steel magnetite; do make "Armor/$m.png" "hero_$m" 12x16 cut; done
+# Armor you can see on the hero (front view; it serves every direction). Hand-drawn at game size in art/Armor/Hero:
+# 9x16, the same footprint as the farmer and the leather hero, so the hand, the hitbox and the weapon grip never change
+# when he puts armor on. (art/Armor/*.png are the 32x32 item icons; they are not used on the hero.)
+for m in copper bronze iron steel magnetite; do make "Armor/Hero/$m.png" "hero_$m" 9x16 cut; done
 # The hero himself: the farmer (no armour; it replaces the old 8x10 placeholder everywhere), and in leather
 make Hero/farmer.png             player          9x16 cut
 make Hero/leather.png            hero_leather    9x16 cut
@@ -70,6 +72,20 @@ make Boss_Ver02.png              boss_art        32x35 cut
 # Campfire: level 1 wood only, level 2 in a ring of stones (boot adds the flicker frames).
 make Campfire/Campfire_1.png     campfire_wood   18x17 cut
 make Campfire/Campfire_2.png     campfire_stone  16x18 cut
+
+# Weapons in hand (the game turns them toward the aim). Sources are the 32x32 drawings in art/Weapons, shrunk so the
+# held length is about the swing reach minus the ~4 px hand offset (dagger 12, sword 18, axe 18, mace 18, war hammer 20),
+# and bow / crossbow about the hero's height (16). Sizes are as drawn: the sword, axe, mace, hammer and dagger point up.
+make Weapons/dagger.png      dagger      4x8   cut
+make Weapons/sword.png       sword       5x14  cut
+make Weapons/axe.png         axe         5x14  cut
+make Weapons/mace.png        mace        6x14  cut
+make Weapons/warhammer.png   warhammer   8x16  cut
+make Weapons/spear.png       spear       23x3  cut
+make Weapons/slingshot.png   slingshot   7x7   cut
+make Weapons/bow.png         bow         5x16  cut
+make Weapons/crossbow.png    crossbow    12x14 cut
+make Weapons/handcannon.png  handcannon  10x3  cut
 
 # Spells (fireball, freeze): the orb flies (their HUD icon is a potion, below); the casting hand flashes when you
 # cast; the ring bursts where it hits. Drawn at game scale.
