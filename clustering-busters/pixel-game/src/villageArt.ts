@@ -271,15 +271,6 @@ export function makeVillageArt(s: Phaser.Scene) {
 }
 
 export const villageGround = {
-  cobbles(g: Phaser.GameObjects.Graphics, x0: number, y0: number, w: number) {
-    for (let x = 0; x < w; x += 6) for (let row = 0; row < 3; row++) {
-      const x1 = x0 + x + (row % 2) * 3;
-      const y1 = y0 + row * 5;
-      g.fillStyle(0x6a5e48).fillRect(x1, y1, 5, 4);
-      g.fillStyle(row % 2 ? 0xa89a7a : 0xb8aa8a).fillRect(x1, y1, 4, 3);
-      g.fillStyle(0xd0c4a4).fillRect(x1, y1, 4, 1);
-    }
-  },
   wall(g: Phaser.GameObjects.Graphics, x0: number, y: number, w: number) {
     g.fillStyle(DARK).fillRect(x0, y - 1, w, 8);
     for (let x = 0; x < w - 4; x += 6) {
