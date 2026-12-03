@@ -36,7 +36,7 @@ Lose -> bounced home (Grandpa greets you the first time)
 | Weapons chart | 5 ranged (sling to hand cannon), 6 melee (dagger to spear), 8 specials (keys 1-8), 6 armors (-5 % to -75 % damage). Buy once, equip in the gear window |
 | Fight | Mouse aims; click/Space attacks; Q switches fists / melee / ranged; 1-8 specials. Crosshair red = would hit; the weapon sits in the hero's hand and sweeps / jabs / recoils |
 | Waves | Wave 1: two **hounds** (lunge along a red line, then back off). Wave 2: his **gang**, two brutes (ground smash, red circle) and a slinger (keeps away, throws along a red line). Wave 3: Mossback drops in. Minions wear his colours (drawn in `src/foeArt.ts`), drop a ring each (a second one with the village bonus); specials work on them too |
-| Mossback | 600 HP, 3 stages: a ring of balls (red circle warning), aimed throws (red lines), spirals, charges and a finale (giant ball, slam rain). Every attack is warned first |
+| Mossback | 600 HP, 3 stages: a ring of balls (red circle warning), aimed throws (red lines) and every fourth time a giant ring boomerang (flies out along a red line, hangs, flies back to him; hits once for 10, weaker than any stage 3 move), spirals, charges and a finale (giant ball, slam rain). Every attack is warned first |
 | Fisherman | At the pond every 30 s for 10 s: 3 of 4 supplies (potion, big potion, whetstone, boots) laid on a net, same tags and book as the merchant. The fight pauses while you shop |
 | Treasury | A stone vault: the door bursts open, chests on a dais, rings arc out, a big tally |
 | Hero | The team's farmer (9x16), knights for copper / bronze / iron / steel / magnetite (12x16); the walk lifts only the feet |
