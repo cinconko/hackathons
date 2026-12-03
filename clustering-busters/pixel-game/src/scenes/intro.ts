@@ -22,7 +22,7 @@ export class IntroScene extends CutsceneScene {
   constructor() { super('intro'); }
 
   protected readonly shots: Shot[] = INTRO_SCRIPT.map((lines, i) => ({
-    lines: lines.map((l): CutsceneLine => ({ text: l.text, who: l.who, name: l.who && SPEAKERS[l.who].name, color: l.who && SPEAKERS[l.who].color })),
+    lines: lines.map((l): CutsceneLine => ({ text: l.text, voice: l.voice, who: l.who, name: l.who && SPEAKERS[l.who].name, color: l.who && SPEAKERS[l.who].color })),
     build: (s) => { const intro = s as IntroScene; intro.cast = {}; return BUILDS[i](intro); },
   }));
 

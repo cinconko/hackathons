@@ -10,7 +10,8 @@
 //   6 catapult  you walk up to the catapult; Brann stops you (the training starts after this)
 
 export type Speaker = 'mira' | 'grandpa' | 'tobi' | 'brann' | 'all';
-export interface Line { readonly who?: Speaker; readonly text: string }
+/** `voice`: the recorded line (public/media/audio/sfx/<voice>.mp3, the narrator is Ron); none = silent. */
+export interface Line { readonly who?: Speaker; readonly text: string; readonly voice?: string | readonly string[] }
 
 /** Name tag and its colour. 'all' is everyone in the square at once. */
 export const SPEAKERS: Readonly<Record<Speaker, { name: string; color: string }>> = {
@@ -25,16 +26,16 @@ export const SPEAKERS: Readonly<Record<Speaker, { name: string; color: string }>
 export const MAX_LINE = 96;
 
 export const INTRO_SCRIPT: readonly (readonly Line[])[] = [
-  [{ text: 'Every ring Ringfall ever found sleeps in the treasury under the hill.' }],
-  [{ text: 'Then, one night, the hill shook.' }],
-  [{ text: 'Mossback. He took every last ring, all the way back to his mountain.' }],
-  [{ text: 'He locked them in a room. The only key hangs around his neck.' }],
+  [{ text: 'Every ring Ringfall ever found sleeps in the treasury under the hill.', voice: 'voice_intro_1' }],
+  [{ text: 'Then, one night, the hill shook.', voice: 'voice_intro_2' }],
+  [{ text: 'Mossback. He took every last ring, all the way back to his mountain.', voice: 'voice_intro_3' }],
+  [{ text: 'He locked them in a room. The only key hangs around his neck.', voice: 'voice_intro_4' }],
   [
-    { who: 'mira', text: 'No road climbs his mountain. None ever did.' },
-    { who: 'grandpa', text: 'The old catapult does! I flew it once. Landed in a haystack.' },
-    { who: 'tobi', text: 'Can I go? Please? I can go!' },
-    { who: 'all', text: 'No.' },
-    { who: 'mira', text: 'Then it falls to you. Bring our rings home.' },
+    { who: 'mira', text: 'No road climbs his mountain. None ever did.', voice: 'voice_mira_1' },
+    { who: 'grandpa', text: 'The old catapult does! I flew it once. Landed in a haystack.', voice: 'voice_grandpa_1' },
+    { who: 'tobi', text: 'Can I go? Please? I can go!', voice: 'voice_tobi_intro' },
+    { who: 'all', text: 'No.', voice: ['voice_all_mira', 'voice_all_grandpa', 'voice_all_ron'] },   // everyone but Tobi (and Mossback)
+    { who: 'mira', text: 'Then it falls to you. Bring our rings home.', voice: 'voice_mira_2' },
   ],
   [
     { who: 'brann', text: 'Easy, recruit. Mossback would flatten you as you are.' },
