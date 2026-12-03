@@ -31,6 +31,9 @@ type Panel = 'cards' | 'gear' | 'bar';
 const STALL = { x: PLAY.x + 120, y: PLAY.y + 46 };
 const BAR = { x: PLAY.x + 222, y: PLAY.y + 38 };
 const BAR_DOOR = { x: BAR.x, y: BAR.y + 20 };
+const SIGN_RADIUS = 52;
+const SIGN_RISE = 4;
+const SIGNS_ON_ARRIVAL_MS = 2500;
 const WELL = { x: PLAY.x + 70, y: PLAY.y + 142 };
 const CATAPULT = { x: PLAY.x + PLAY.width - 24, y: PLAY.y + 82 };
 const CAT_SCALE = 2;
@@ -123,6 +126,8 @@ export class VillageScene extends Phaser.Scene {
   private keys!: Keys;
   private cat!: Catapult;
   private prompt!: Phaser.GameObjects.Text;
+  private signs: { text: Phaser.GameObjects.Text; y: number; at: { x: number; y: number }; on: boolean }[] = [];
+  private signsPreview = false;
   private wallet!: ReturnType<typeof walletHud>;
   private panel: Phaser.GameObjects.Container | null = null;
   private mode: Panel = 'cards';
@@ -207,10 +212,14 @@ export class VillageScene extends Phaser.Scene {
     const solids = this.drawVillage();
     this.solids = solids;
 
-    this.sign(STALL.x, STALL.y - 20, 'RING MERCHANT', '#ffcc44');
-    this.sign(BAR.x, BAR.y - 10, 'TAVERN', '#ffd27a');
+    this.signs = [];
+    // A timer, not time.now: a new scene's clock still holds a stale time during create().
+    this.signsPreview = true;
+    this.time.delayedCall(SIGNS_ON_ARRIVAL_MS, () => { this.signsPreview = false; });
+    this.sign(STALL.x, STALL.y - 20, 'RING MERCHANT', '#ffcc44', { x: STALL.x, y: STALL.y + 16 });
+    this.sign(BAR.x, BAR.y - 10, 'TAVERN', '#ffd27a', BAR_DOOR);
     this.cat = placeCatapult(this, CATAPULT.x, CATAPULT.y, ARM_REST, CAT_SCALE);
-    this.sign(PLAY.x + PLAY.width - 2, CATAPULT.y - 14, "TO MOSSBACK'S\nLAIR", '#ff8888').setOrigin(1, 0.5);
+    this.sign(PLAY.x + PLAY.width - 2, CATAPULT.y - 14, "TO MOSSBACK'S\nLAIR", '#ff8888', { x: CATAPULT.x - 60, y: CATAPULT.y + 30 }).setOrigin(1, 0.5);
     this.addPeople();
 
     const start = data.inYard ? { x: YARD.x + 20, y: YARD.y + 18 } : { x: PLAY.x + 44, y: PLAY.y + 112 };
@@ -271,6 +280,7 @@ export class VillageScene extends Phaser.Scene {
   }
 
   update(_t: number, delta: number) {
+    this.updateSigns();
     this.updateCarts(delta);
     this.updateMarks();
     this.tutorial?.update();
@@ -307,8 +317,30 @@ export class VillageScene extends Phaser.Scene {
 
 
   // Place names as wooden signboards above the scenery, so roofs, bunting and villagers never hide them.
-  private sign(x: number, y: number, text: string, color: string) {
-    return this.add.text(x, y, text, { ...FONT, color, align: 'center', backgroundColor: '#3a2a1ae6', padding: { x: 2, y: 1 } }).setOrigin(0.5).setDepth(900);
+  // Each shows for a moment on arrival, then pops up only while the hero walks toward its place.
+  private sign(x: number, y: number, text: string, color: string, at: { x: number; y: number }) {
+    const t = this.add.text(x, y, text, { ...FONT, color, align: 'center', backgroundColor: '#3a2a1ae6', padding: { x: 2, y: 1 } })
+      .setOrigin(0.5).setDepth(900).setAlpha(0).setVisible(false);
+    this.signs.push({ text: t, y, at, on: false });
+    return t;
+  }
+
+  private updateSigns() {
+    const p = this.player;
+    const dist = (s: (typeof this.signs)[number]) => Phaser.Math.Distance.Between(p.x, p.y, s.at.x, s.at.y);
+    const nearest = this.signs.reduce<(typeof this.signs)[number] | null>((best, s) => (dist(s) < SIGN_RADIUS && (!best || dist(s) < dist(best)) ? s : best), null);
+    for (const s of this.signs) {
+      const on = this.signsPreview || s === nearest;
+      if (on === s.on) continue;
+      s.on = on;
+      this.tweens.killTweensOf(s.text);
+      if (on) {
+        s.text.setVisible(true).setY(s.y + SIGN_RISE);
+        this.tweens.add({ targets: s.text, y: s.y, alpha: 1, duration: 200, ease: 'Back.easeOut' });
+      } else {
+        this.tweens.add({ targets: s.text, y: s.y + SIGN_RISE, alpha: 0, duration: 160, ease: 'Quad.easeIn', onComplete: () => s.text.setVisible(false) });
+      }
+    }
   }
   private openPanel(mode: Panel) {
     (this.player.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
