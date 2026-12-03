@@ -251,7 +251,7 @@ test('buying the special card charges the discounted price', () => {
 });
 
 test('the finale moves take turns, the giant ball first', () => {
-  assert.deepEqual([0, 1, 2, 3].map(finaleMove), ['giantBall', 'slamRain', 'giantBall', 'slamRain']);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(finaleMove), ['giantBall', 'slamRain', 'shatter', 'giantBall', 'slamRain', 'shatter']);
 });
 
 test('he drops the giant ball only when you hit him hard enough while he charges', () => {

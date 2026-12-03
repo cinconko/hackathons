@@ -392,7 +392,30 @@ export function stageTwoMove(attack: number): 'aimed' | 'boomerang' {
   return attack > 0 && attack % BOOMERANG.every === 0 ? 'boomerang' : 'aimed';
 }
 
-export type FinaleMove = 'giantBall' | 'slamRain';
+// Broken rings. Stage 1's cracked ring: every third attack he throws a cracked ring that snaps in two
+// at a marked point; the halves fly off at an angle (the red line forks there). Weakest of his moves.
+export const CRACKED = { every: 3, warnMs: 600, speed: 120, crackAt: 70, split: 0.6, shardSpeed: 115, dmg: 8 } as const;
+
+/** Stage 1 throws a cracked ring on every `every`-th attack; the others stay his ring of balls. */
+export function stageOneMove(attack: number): 'ring' | 'cracked' {
+  return attack > 0 && attack % CRACKED.every === 0 ? 'cracked' : 'ring';
+}
+
+/** Where the two halves fly after the crack: either side of the throw. */
+export function forkAngles(angle: number, split: number = CRACKED.split): [number, number] {
+  return [angle - split, angle + split];
+}
+
+// Stage 3's ring shatter (a finale move): he crushes a giant ring overhead and its shards burst out
+// in a star, one of them straight at you. Red rays show every shard's path while he charges.
+export const SHATTER = { chargeMs: 1500, shards: 8, speed: 95, dmg: 12 } as const;
+
+/** `n` directions evenly round a circle, the first one along `base`. */
+export function starAngles(base: number, n: number = SHATTER.shards): number[] {
+  return Array.from({ length: n }, (_, i) => base + (i * Math.PI * 2) / n);
+}
+
+export type FinaleMove = 'giantBall' | 'slamRain' | 'shatter';
 export const FINALE = {
   firstAfterMs: 4000,
   everyMs: 11000,
@@ -400,8 +423,9 @@ export const FINALE = {
   slam: { riseMs: 500, huntMs: 1500, lockMs: 700, fallMs: 160, radius: 34, dmg: 30, rainMs: 3000, rainEveryMs: 200, rainWarnMs: 700, dropRadius: 7, dropGap: 18 },
 } as const;
 
+const FINALE_ORDER: readonly FinaleMove[] = ['giantBall', 'slamRain', 'shatter'];
 export function finaleMove(count: number): FinaleMove {
-  return count % 2 === 0 ? 'giantBall' : 'slamRain';
+  return FINALE_ORDER[count % FINALE_ORDER.length];
 }
 
 export function staggers(dealt: number): boolean {

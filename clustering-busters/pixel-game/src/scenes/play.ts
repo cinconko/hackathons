@@ -29,7 +29,7 @@ const SPECIAL_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EI
 
 const asSprite = (o: unknown) => o as Sprite;
 
-interface Telegraph { kind: 'aimed' | 'dash' | 'ring' | 'boomerang'; angle: number; fireAt: number; from: number }
+interface Telegraph { kind: 'aimed' | 'dash' | 'ring' | 'boomerang' | 'cracked'; angle: number; fireAt: number; from: number }
 interface Boomer { img: Phaser.GameObjects.Image; x0: number; y0: number; ex: number; ey: number; x: number; y: number; phase: 'out' | 'hang' | 'back'; at: number; hit: boolean }
 const BIG_RING = 'ring_superRare';
 interface BossKick { kind: 'smash' | 'throw' | 'slam' | 'flick'; angle: number; at: number; ms: number }
@@ -83,9 +83,10 @@ export class PlayScene extends Phaser.Scene {
   private telegraph: Telegraph | null = null;
   private boomer: Boomer | null = null;
   private stage2Attacks = 0;
+  private stage1Attacks = 0;
   private bossView!: Phaser.GameObjects.Image;
   private heldBall!: Phaser.GameObjects.Image;
-  private finale: { kind: R.FinaleMove; phase: 'charge' | 'rise' | 'hunt' | 'lock' | 'fall'; at: number; dealt: number; x: number; y: number } | null = null;
+  private finale: { kind: R.FinaleMove; phase: 'charge' | 'rise' | 'hunt' | 'lock' | 'fall'; at: number; dealt: number; x: number; y: number; ang: number } | null = null;
   private finaleCount = 0;
   private nextFinaleAt = Infinity;
   private giant: { img: Phaser.GameObjects.Image; x0: number; y0: number; ang: number; start: number; flightMs: number; tx: number; ty: number } | null = null;
@@ -169,6 +170,7 @@ export class PlayScene extends Phaser.Scene {
     this.spiralAngle = 0;
     this.boomer = null;
     this.stage2Attacks = 0;
+    this.stage1Attacks = 0;
     this.telegraph = null;
     this.bossKick = null;
     this.finale = null;
@@ -217,7 +219,12 @@ export class PlayScene extends Phaser.Scene {
 
     this.bullets = this.physics.add.group();
     this.pickups = this.physics.add.group();
-    this.physics.add.overlap(this.player, this.bullets, (_p, b) => { asSprite(b).destroy(); this.hurtPlayer(R.BULLET_DMG); });
+    this.physics.add.overlap(this.player, this.bullets, (_p, b) => {
+      const shot = asSprite(b);
+      const dmg = (shot.getData('dmg') as number | undefined) ?? R.BULLET_DMG;
+      shot.destroy();
+      this.hurtPlayer(dmg);
+    });
     this.physics.add.overlap(this.player, this.boss, () => { if (this.hurtPlayer(R.CONTACT_DMG)) this.kickBoss('smash', this.angleToPlayer(), 240); });
     this.physics.add.overlap(this.player, this.pickups, (_p, item) => this.collect(asSprite(item)));
     // Adding a sprite to a physics group resets its body to the group's defaults, so the walls go here.
@@ -445,7 +452,7 @@ export class PlayScene extends Phaser.Scene {
     this.movePlayer();
     this.actionKeys();
     if (this.wave < 3) this.updateWaves();
-    else if (this.bossFighting()) { this.updateBoss(); this.animateBoss(delta); this.updateFinaleWorld(); this.updateBoomerang(delta); }
+    else if (this.bossFighting()) { this.updateBoss(); this.animateBoss(delta); this.updateFinaleWorld(); this.updateBoomerang(delta); this.updateBrokenRings(); }
     if (!this.bossDead) this.updateEffects();
     this.updateRetailer();
     this.cleanupProjectiles();
@@ -618,7 +625,7 @@ export class PlayScene extends Phaser.Scene {
     const kick = this.bossKick?.kind;
     const moving = (this.boss.body as Body).velocity.length() > 4;
     const hands = t?.kind === 'ring' || t?.kind === 'boomerang' || this.finale?.kind === 'giantBall' || kick === 'smash' || kick === 'throw' || kick === 'slam' || kick === 'flick' ? 'spread'
-      : t?.kind === 'aimed' || t?.kind === 'dash' || now < this.dashUntil || near ? 'grab'
+      : t?.kind === 'aimed' || t?.kind === 'cracked' || t?.kind === 'dash' || now < this.dashUntil || near ? 'grab'
       : ['a', 'b', 'a', 'c'][Math.floor(now / (moving ? 150 : 280)) % 4];
     if (hands === this.bossHands) return;
     this.bossHands = hands;
@@ -659,6 +666,10 @@ export class PlayScene extends Phaser.Scene {
       Object.assign(goal, { sx: 1 - 0.05 * w, sy: 1 + 0.15 * w, dy: -4 * w, rot: 0.05 * w * Math.sin(now / 25) });
       const scale = 1 + 4 * w;
       ball = { at: { x: PlayScene.OVERHEAD.x, y: PlayScene.OVERHEAD.y - 2 * scale }, scale };
+    } else if (fin?.kind === 'shatter') {
+      const w = Phaser.Math.Clamp((now - fin.at) / R.SHATTER.chargeMs, 0, 1);
+      Object.assign(goal, { sy: 1 + 0.12 * w, dy: -4 * w, rot: 0.06 * w * Math.sin(now / 20) });
+      ball = { at: { x: PlayScene.OVERHEAD.x, y: PlayScene.OVERHEAD.y - 8 }, scale: 2 };
     } else if (t?.kind === 'ring') {
       Object.assign(goal, { sx: 1 - 0.04 * wound, sy: 1 + 0.12 * wound, dy: -3 * wound });
       const scale = 1 + 1.2 * wound;
@@ -666,10 +677,10 @@ export class PlayScene extends Phaser.Scene {
     } else if (t?.kind === 'boomerang') {
       Object.assign(goal, { sx: 1 - 0.04 * wound, sy: 1 + 0.1 * wound, dy: -3 * wound, rot: -0.15 * side(t.angle) * wound });
       ball = { at: { x: PlayScene.OVERHEAD.x, y: PlayScene.OVERHEAD.y - 6 }, scale: 2 };
-    } else if (t?.kind === 'aimed') {
+    } else if (t?.kind === 'aimed' || t?.kind === 'cracked') {
       const s = side(t.angle);
       Object.assign(goal, { rot: -0.22 * s * wound, dx: -3 * s * wound, dy: -1, sy: 1.04 });
-      ball = { at: s < 0 ? PlayScene.FIST.left : PlayScene.FIST.right, scale: 1 + 0.5 * wound };
+      ball = { at: s < 0 ? PlayScene.FIST.left : PlayScene.FIST.right, scale: t.kind === 'cracked' ? 1 : 1 + 0.5 * wound };
     } else if (t?.kind === 'dash') {
       Object.assign(goal, { rot: -0.12 * side(t.angle), sx: 1.12, sy: 0.88, dy: 2 });
     } else if (now < this.dashUntil) {
@@ -709,7 +720,8 @@ export class PlayScene extends Phaser.Scene {
     this.bossView.setPosition(Math.round(this.boss.x + dx), Math.round(this.boss.y + dy)).setRotation(rot).setScale(sx, sy);
     this.heldBall.setVisible(!!ball);
     const ringUp = t?.kind === 'boomerang';
-    this.heldBall.setTexture(ringUp ? BIG_RING : 'bullet').setRotation(ringUp ? R.quarterTurn(now, 140) : 0);
+    const held = ringUp || fin?.kind === 'shatter' ? BIG_RING : t?.kind === 'cracked' ? 'ring_cracked' : 'bullet';
+    this.heldBall.setTexture(held).setRotation(ringUp ? R.quarterTurn(now, 140) : 0);
     if (ball) { const at = this.onBoss(ball.at); this.heldBall.setPosition(Math.round(at.x), Math.round(at.y)).setScale(ball.scale); }
     this.animateHands(near);
   }
@@ -720,8 +732,14 @@ export class PlayScene extends Phaser.Scene {
     this.nextFinaleAt = now + R.FINALE.everyMs;
     const body = this.boss.body as Body;
     body.setVelocity(0, 0);
-    this.finale = { kind, phase: kind === 'giantBall' ? 'charge' : 'rise', at: now, dealt: 0, x: this.boss.x, y: this.boss.y };
-    if (kind === 'giantBall') {
+    const over = this.onBoss(PlayScene.OVERHEAD);
+    const ang = Phaser.Math.Angle.Between(over.x, over.y, this.player.x, this.player.y);
+    this.finale = { kind, phase: kind === 'slamRain' ? 'rise' : 'charge', at: now, dealt: 0, x: this.boss.x, y: this.boss.y, ang };
+    if (kind === 'shatter') {
+      this.tweens.add({ targets: this.dark, alpha: 0.45, duration: 300 });
+      this.floatText(this.boss.x, this.boss.y - 34, 'GET CLEAR!', '#ff6a6a');
+      sfx(this, 'stage', 0.6);
+    } else if (kind === 'giantBall') {
       this.tweens.add({ targets: this.dark, alpha: 0.6, duration: 300 });
       this.floatText(this.boss.x, this.boss.y - 34, 'STOP HIM!', '#ffcc44');
       sfx(this, 'stage', 0.6);
@@ -742,6 +760,12 @@ export class PlayScene extends Phaser.Scene {
       else if (now >= f.at + R.FINALE.ball.chargeMs) this.throwGiant();
       return;
     }
+    if (f.kind === 'shatter') {
+      body.setVelocity(0, 0);
+      if (now < this.paralyzedUntil || now < this.knockUntil) this.endShatter();
+      else if (now >= f.at + R.SHATTER.chargeMs) this.shatterRing(f.ang);
+      return;
+    }
     const S = R.FINALE.slam;
     if (f.phase === 'rise' && now >= f.at + S.riseMs) Object.assign(f, { phase: 'hunt', at: now });
     else if (f.phase === 'hunt') {
@@ -755,6 +779,64 @@ export class PlayScene extends Phaser.Scene {
       this.bossView.setPosition(f.x, f.y - 150);
       this.tweens.add({ targets: this.bossView, y: f.y, scaleX: 1, scaleY: 1, duration: S.fallMs, ease: 'Quad.easeIn' });
     } else if (f.phase === 'fall' && now >= f.at + S.fallMs) this.slamDown();
+  }
+
+  // He crushes the ring: its shards burst out in a star along the red rays, one at you.
+  private shatterRing(base: number) {
+    const from = this.onBoss(PlayScene.OVERHEAD);
+    this.endShatter();
+    R.starAngles(base).forEach((a, i) => this.shard(from.x, from.y, a, R.SHATTER.speed, i % 2 ? 'right' : 'left', R.SHATTER.dmg));
+    this.shockwave(from.x, from.y, 18, 0xffcc44);
+    this.cameras.main.shake(200, 0.014);
+    this.kickBoss('slam', 0, 280);
+    sfx(this, 'hit');
+  }
+
+  private endShatter() {
+    this.finale = null;
+    this.heldBall.setVisible(false);
+    this.tweens.add({ targets: this.dark, alpha: 0, duration: 250 });
+  }
+
+  private shard(x: number, y: number, angle: number, speed: number, side: 'left' | 'right', dmg: number) {
+    const s = asSprite(this.bullets.create(x, y, `shard_${side}`));
+    s.setDepth(8).setData('dmg', dmg).setData('spin', Math.floor(this.rng() * 400));
+    (s.body as Body).setCircle(3, 1.5, 1.5).setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
+  }
+
+  // Stage 1's cracked ring: thrown along the red line, it snaps in two where the line forks.
+  private throwCracked(angle: number) {
+    const C = R.CRACKED;
+    const hand = this.throwHand(angle);
+    const ring = asSprite(this.bullets.create(hand.x, hand.y, 'ring_cracked'));
+    ring.setDepth(8).setData('dmg', C.dmg).setData('splitAt', this.fightMs + (C.crackAt / C.speed) * 1000).setData('angle', angle).setData('spin', 0);
+    (ring.body as Body).setCircle(3, 1.5, 1.5).setVelocity(Math.cos(angle) * C.speed, Math.sin(angle) * C.speed);
+    this.kickBoss('throw', angle, 220);
+    sfx(this, 'shoot', 0.6);
+  }
+
+  private crackPoint(angle: number) {
+    const hand = this.throwHand(angle);
+    return { hand, x: hand.x + Math.cos(angle) * R.CRACKED.crackAt, y: hand.y + Math.sin(angle) * R.CRACKED.crackAt };
+  }
+
+  /** Thrown rings snap at their crack; shards spin in quarter turns as they fly. */
+  private updateBrokenRings() {
+    const now = this.fightMs;
+    for (const b of [...this.bullets.getChildren()] as Sprite[]) {
+      const splitAt = b.getData('splitAt') as number | undefined;
+      if (splitAt !== undefined && now >= splitAt) {
+        const [a1, a2] = R.forkAngles(b.getData('angle') as number);
+        this.shard(b.x, b.y, a1, R.CRACKED.shardSpeed, 'left', R.CRACKED.dmg);
+        this.shard(b.x, b.y, a2, R.CRACKED.shardSpeed, 'right', R.CRACKED.dmg);
+        this.shockwave(b.x, b.y, 6, 0xffcc44);
+        sfx(this, 'hit', 0.4);
+        b.destroy();
+        continue;
+      }
+      const spin = b.getData('spin') as number | undefined;
+      if (spin !== undefined) b.setRotation(R.quarterTurn(now + spin, 90));
+    }
   }
 
   private slamDown() {
@@ -933,6 +1015,7 @@ export class PlayScene extends Phaser.Scene {
         this.kickBoss('slam', 0, 240);
         this.cameras.main.shake(80, 0.006);
       } else if (t.kind === 'boomerang') this.throwBoomerang(t.angle);
+      else if (t.kind === 'cracked') this.throwCracked(t.angle);
       else { body.setVelocity(Math.cos(t.angle) * DASH_SPEED, Math.sin(t.angle) * DASH_SPEED); this.dashUntil = now + DASH_MS; this.dashAngle = t.angle; }
       return;
     }
@@ -955,7 +1038,13 @@ export class PlayScene extends Phaser.Scene {
           ? { kind: 'boomerang', angle: Phaser.Math.Angle.Between(over.x, over.y, this.player.x, this.player.y), fireAt: now + R.BOOMERANG.warnMs, from: now }
           : { kind: 'aimed', angle, fireAt: now + R.TELEGRAPH_MS, from: now };
       }
-      else if (st.pattern === 'ring') this.telegraph = { kind: 'ring', angle, fireAt: now + 350, from: now };
+      else if (st.pattern === 'ring') {
+        if (R.stageOneMove(++this.stage1Attacks) === 'cracked') {
+          // Aim from the hand that throws it, like the boomerang aims from over his head.
+          const hand = this.throwHand(angle);
+          this.telegraph = { kind: 'cracked', angle: Phaser.Math.Angle.Between(hand.x, hand.y, this.player.x, this.player.y), fireAt: now + R.CRACKED.warnMs, from: now };
+        } else this.telegraph = { kind: 'ring', angle, fireAt: now + 350, from: now };
+      }
       else {
         for (let i = 0; i < SPIRAL_ARMS; i++) this.bullet(this.boss.x, this.boss.y, this.spiralAngle + (i * Math.PI * 2) / SPIRAL_ARMS, st.ballSpeed);
         this.kickBoss('flick', this.spiralAngle, 140);
@@ -1286,6 +1375,11 @@ export class PlayScene extends Phaser.Scene {
         const r = 14 + 8 * wound;
         t.lineStyle(1, 0xff3a3a, 0.4 + pulse).strokeCircle(b.x, b.y, r);
         for (let i = 0; i < RING_BALLS; i++) ray(b.x, b.y, (i / RING_BALLS) * Math.PI * 2, r, r + 10 + 30 * wound, 0.3 + pulse);
+      } else if (tg.kind === 'cracked') {
+        const c = this.crackPoint(tg.angle);
+        ray(c.hand.x, c.hand.y, tg.angle, 0, R.CRACKED.crackAt, pulse, 1);
+        for (const a of R.forkAngles(tg.angle)) ray(c.x, c.y, a, 0, 60, pulse);
+        t.lineStyle(1, 0xffcc44, 0.5 + pulse).strokeCircle(c.x, c.y, 3);
       } else if (tg.kind === 'boomerang') {
         const from = this.onBoss(PlayScene.OVERHEAD);
         const end = this.boomerangEnd(from, tg.angle);
@@ -1326,6 +1420,11 @@ export class PlayScene extends Phaser.Scene {
       f.fillStyle(0xff3a3a).fillRect(b.x - 16, b.y + 24, Math.round(32 * left), 1);
     }
     if (this.giant) burstMark(this.giant.tx, this.giant.ty);
+    if (fin?.kind === 'shatter' && !this.bossDead) {
+      const from = this.onBoss(PlayScene.OVERHEAD);
+      const k = Phaser.Math.Clamp((now - fin.at) / R.SHATTER.chargeMs, 0, 1);
+      for (const a of R.starAngles(fin.ang)) ray(from.x, from.y, a, 8, 8 + 90 * k, 0.2 + 0.6 * pulse);
+    }
     if (fin?.kind === 'slamRain') {
       const S = R.FINALE.slam;
       f.fillStyle(0x000000, 0.4).fillEllipse(fin.x, fin.y + 10, 26, 9);
