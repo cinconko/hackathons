@@ -42,7 +42,7 @@ The GitHub integration builds every push from the repo root and fails (the app l
 - **`api/`** imports shared code with a **`.js`** extension (`'../src/game/leaderboard.js'`). A `.ts` path builds but crashes on Vercel with `ERR_MODULE_NOT_FOUND`.
 - **Art style**: 1x on the game grid, whole-number scaling only. Village buildings follow the catapult: 1 px dark outline (`0x3a2a1a`), light from the upper left, chunky members, iron at the joints (`src/villageArt.ts` kit). Keep footprints when restyling (collisions depend on them).
 - **Hero**: farmer 9x16, knights 12x16, hitbox 8x10 at the feet, one front view flipped for left/right. The held weapon's grip sits at the hand on the aiming side (`handOf` in `combat.ts`).
-- **Water**: `src/waterArt.ts` paints the pond tile in code (32x32, seamless; `seaTile()` is ready for a sea). Anything that scrolls it loops by `WATER_SIZE`.
+- **Water**: `src/waterArt.ts` paints a seamless 32x32 water tile in code (`pondTile()`, `seaTile()`). Boot still makes the `water` texture, but nothing shows it since the fisherman moved from his pond to a table. Anything that scrolls it loops by `WATER_SIZE`.
 - **Minions**: hounds and gang are text grids in `src/foeArt.ts`, only in the boss's palette (a test checks it); their AI is `src/foes.ts`. A sprite file `foe_<look>_<frame>.png` would replace the drawn one. `Combat` takes a list of targets: melee and bombs hit everyone in reach.
 - **Rings**: `src/ringArt.ts` is the one source (9x9); the game's `ring_*`, the HUD and the page logo and icons all come from it.
 - **Shops**: price tags, books and outlined wares come from `src/shopArt.ts`; the merchant's rug is the window background at every village level.

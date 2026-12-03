@@ -13,17 +13,17 @@ import { loadSave, updateSave } from '../save';
 import { startRun } from '../leaderboard';
 import { banner as showBanner, clearBanner, fadeToScene, floatText as showFloat, FONT, walletHud } from '../ui';
 import { BOOK_H, BOOK_PAGE, clothPatch, crisp, priceTag, shopBook, wareArt } from '../shopArt';
-import { WATER_SIZE } from '../waterArt';
+import { ENTRY, EXIT, kennelDoors, ROOMS, STALL, WALL } from '../game/rooms';
+import { paintExit, paintRoom, paintStall, paintWares } from '../roomArt';
 
 type Sprite = Phaser.Physics.Arcade.Sprite;
 type Body = Phaser.Physics.Arcade.Body;
 export interface PlayData { startMs?: number; stage?: number; wave?: number; openShop?: boolean; bossDead?: boolean; landing?: boolean; lose?: boolean }
 
-const FISHER_X = WIDTH / 2;
+const FISHER_X = STALL.fisher.x;
 const PLANK = 0x7a5530;
 const NET_SHADE = 0.25;
-const FISHER_Y = PLAY.y + PLAY.height - 26;
-const WALL = 8;
+const FISHER_Y = STALL.fisher.y;
 const DOOR = { x: PLAY.x + WALL / 2 + 2, y: PLAY.y + PLAY.height / 2 };
 const SPECIAL_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT'] as const;
 
@@ -126,7 +126,10 @@ export class PlayScene extends Phaser.Scene {
   private wave: R.Wave = 1;
   private foes: Foe[] = [];
   private foeGroup!: Phaser.Physics.Arcade.Group;
-  private nextWaveAt = Infinity;
+  private roomObjs: Phaser.GameObjects.GameObject[] = [];
+  private exitG: Phaser.GameObjects.Graphics | null = null;
+  private exitOpen = false;
+  private moving = false;
   private bossEntering = false;
 
   constructor() { super('play'); }
@@ -136,7 +139,10 @@ export class PlayScene extends Phaser.Scene {
     const startStage = (data.stage === 2 || data.stage === 3 ? data.stage : 1) as R.Stage;
     this.wave = data.bossDead ? 3 : R.startWave(data.wave, data.stage);
     this.foes = [];
-    this.nextWaveAt = Infinity;
+    this.roomObjs = [];
+    this.exitG = null;
+    this.exitOpen = false;
+    this.moving = false;
     this.bossEntering = false;
     const drink = save.drink ? R.DRINKS[save.drink] : null;
     if (drink) updateSave((s) => ({ ...s, drink: null }));
@@ -193,7 +199,7 @@ export class PlayScene extends Phaser.Scene {
     this.inHitStop = false;
 
     this.physics.world.setBounds(PLAY.x + WALL, PLAY.y, PLAY.width - WALL, PLAY.height);
-    this.drawArena();
+    this.buildRoom();
     this.door = this.add.image(DOOR.x, DOOR.y, 'door').setDepth(4).setVisible(false);
     this.fisher = this.add.image(FISHER_X, FISHER_Y, 'fisher').setDepth(5).setVisible(false);
     this.fisherPrompt = this.add.text(FISHER_X, FISHER_Y - 16, 'E: shop', { ...FONT, color: '#ffcc44' }).setOrigin(0.5).setDepth(950).setVisible(false);
@@ -274,7 +280,7 @@ export class PlayScene extends Phaser.Scene {
     if (data.lose) this.time.delayedCall(400, () => { this.hp = 0; this.thrownOut(); });
     if (this.wave < 3) this.spawnWave();
     if (data.landing) this.land();
-    else if (this.wave < 3) this.banner(R.WAVES[this.wave].title, R.WAVES[this.wave].sub);
+    else if (this.wave < 3) this.roomBanner();
     else if (startStage === 1 && !data.bossDead) this.banner('MOSSBACK', 'Stage 1 of 3');
   }
 
@@ -282,11 +288,14 @@ export class PlayScene extends Phaser.Scene {
 
   private spawnWave() {
     const kinds = R.WAVES[this.wave].foes;
+    const doors = kennelDoors(ROOMS[this.wave]);
     const x = PLAY.x + PLAY.width - 30;
     kinds.forEach((kind, i) => {
+      const door = kind === 'hound' ? doors[i % doors.length] : undefined;
       const y = PLAY.y + ((i + 1) * PLAY.height) / (kinds.length + 1);
-      const foe = new Foe(this.foeHost(), kind, x - (i % 2) * 14, Math.round(y), i * 500);
+      const foe = new Foe(this.foeHost(), kind, door?.x ?? x - (i % 2) * 14, door?.y ?? Math.round(y), i * 500);
       this.foeGroup.add(foe.sprite);
+      if (door) foe.emerge(i * 250);
       this.foes.push(foe);
     });
   }
@@ -309,21 +318,68 @@ export class PlayScene extends Phaser.Scene {
     for (const r of R.foeDrop(this.rng, this.villageLvl).rings) this.spawnRing(foe.sprite.x, foe.sprite.y, r);
     this.foes = this.foes.filter((f) => !f.dead);
     if (this.foes.length) return;
-    this.nextWaveAt = this.fightMs + R.WAVE_GAP_MS;
     this.bullets.clear(true, true);
-    sfx(this, 'stage', 0.6);
-    this.floatText(this.player.x, this.player.y - 16, 'WAVE CLEARED', '#ffcc44');
+    this.openExit();
   }
 
   private updateWaves() {
     for (const f of this.foes) f.update();
-    if (this.fightMs < this.nextWaveAt) return;
-    this.nextWaveAt = Infinity;
-    this.wave = (this.wave + 1) as R.Wave;
-    if (this.wave < 3) {
-      this.spawnWave();
-      this.banner(R.WAVES[this.wave].title, R.WAVES[this.wave].sub);
-    } else this.bossEnters();
+    if (this.exitOpen && near(this.player, EXIT.x - 4, EXIT.y, 12)) this.leaveRoom();
+  }
+
+  private roomBanner() {
+    const w = R.WAVES[this.wave];
+    this.banner(ROOMS[this.wave].name, `${w.sub}: ${w.hud}`);
+  }
+
+  // A room per wave: floor, wall, props, its own water for the fisherman, and a gate east.
+  private buildRoom() {
+    for (const o of this.roomObjs) { this.tweens.killTweensOf(o); o.destroy(); }
+    const before = new Set(this.children.list);
+    const look = ROOMS[this.wave];
+    const g = this.add.graphics().setDepth(0);
+    const { torches } = paintRoom(g, look);
+    for (const t of torches) {
+      const flame = this.add.graphics({ x: t.x, y: t.y }).setDepth(1);
+      flame.fillStyle(0xffaa33).fillRect(-1, -3, 3, 3).fillStyle(0xffdd66).fillRect(0, -2, 1, 2);
+      this.tweens.add({ targets: flame, alpha: 0.55, yoyo: true, repeat: -1, duration: 160 + Math.round(Math.random() * 120) });
+    }
+    this.drawStall(look.cloth);
+    this.exitOpen = false;
+    this.exitG = look.exit ? this.add.graphics().setDepth(2) : null;
+    if (this.exitG) paintExit(this.exitG, EXIT, false);
+    this.roomObjs = this.children.list.filter((o) => !before.has(o));
+    if (this.visit > 0) for (const o of this.bobber) (o as Phaser.GameObjects.Graphics).setAlpha(1);
+  }
+
+  private openExit() {
+    sfx(this, 'door', 0.7);
+    this.floatText(this.player.x, this.player.y - 16, 'WAVE CLEARED', '#ffcc44');
+    if (!this.exitG) return;
+    this.exitOpen = true;
+    paintExit(this.exitG, EXIT, true);
+    this.cameras.main.shake(120, 0.006);
+    this.banner('WAVE CLEARED', 'The gate is open: go east');
+  }
+
+  // Through the gate: rings on the floor come along, the fight holds still during the fade.
+  private leaveRoom() {
+    if (this.moving) return;
+    this.moving = true;
+    this.exitOpen = false;
+    (this.player.body as Body).setVelocity(0, 0);
+    for (const c of [...this.pickups.getChildren()] as Sprite[]) if (c.getData('kind') === 'ring') { this.addRing(c.getData('rarity') as R.Rarity); c.destroy(); }
+    this.bullets.clear(true, true);
+    this.combat.clearShots();
+    this.cameras.main.fadeOut(260, 0, 0, 0);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      this.wave = (this.wave + 1) as R.Wave;
+      this.buildRoom();
+      (this.player.body as Body).reset(ENTRY.x, ENTRY.y);
+      if (this.wave < 3) { this.spawnWave(); this.roomBanner(); } else this.bossEnters();
+      this.cameras.main.fadeIn(260, 0, 0, 0);
+      this.moving = false;
+    });
   }
 
   // Mossback drops in from above, like his slam, once his gang is down.
@@ -334,7 +390,7 @@ export class PlayScene extends Phaser.Scene {
     (this.boss.body as Body).reset(x, y);
     this.bossView.setVisible(true).setTexture(this.bossTexture()).setPosition(x, y - 150).setScale(1.3).setRotation(0);
     sfx(this, 'launch', 0.7);
-    this.banner('MOSSBACK', 'Wave 3 of 3: get the key around his neck');
+    this.banner(ROOMS[3].name, 'Wave 3 of 3: get the key around his neck');
     this.tweens.add({
       targets: this.bossView, y, scaleX: 1, scaleY: 1, duration: 520, delay: 300, ease: 'Quad.easeIn',
       onComplete: () => {
@@ -372,7 +428,7 @@ export class PlayScene extends Phaser.Scene {
         const luck = Math.round((R.ringLuck(this.villageLvl) - 1) * 100);
         const notes = [this.drinkNote, luck ? `village bonus +${luck}% rings` : ''].filter(Boolean).join(', ');
         const w = R.WAVES[this.wave];
-        this.banner(w.title, notes ? `${w.sub}. ${notes}` : w.sub);
+        this.banner(ROOMS[this.wave].name, notes ? `${w.sub}: ${w.hud}. ${notes}` : `${w.sub}: ${w.hud}`);
       },
     });
   }
@@ -381,7 +437,7 @@ export class PlayScene extends Phaser.Scene {
     this.combat.drawAim(this.landed && !this.ended && !this.shop);
     if (this.ended) { this.endHitStop(); this.drawFx(); return; }
     if (this.shop) { this.shopKeys(); return; }
-    if (!this.landed) { this.drawHud(); return; }
+    if (!this.landed || this.moving) { this.drawHud(); return; }
     if (this.hitStopping()) return;
     this.fightMs += delta;
     this.movePlayer();
@@ -1348,61 +1404,12 @@ export class PlayScene extends Phaser.Scene {
     this.texts.retailer.setText(this.bossDead ? '' : here ? `Fisher here ${secs}s` : `Fisher in ${secs}s`);
   }
 
-  private drawArena() {
-    const g = this.add.graphics().setDepth(0);
-    g.fillStyle(0x1f2a1f).fillRect(PLAY.x, PLAY.y, PLAY.width, PLAY.height);
-    for (let i = 0; i < 160; i++) {
-      const x = PLAY.x + ((i * 53) % PLAY.width);
-      const y = PLAY.y + ((i * 97 + (i % 7) * 13) % PLAY.height);
-      g.fillStyle(i % 9 === 0 ? 0x3d4a35 : 0x2c3b28).fillRect(x, y, i % 9 === 0 ? 2 : 1, 1);
-    }
-    g.fillStyle(0x55555f).fillRect(PLAY.x, PLAY.y, WALL, PLAY.height);
-    for (let y = 0; y < PLAY.height; y += 6) g.fillStyle(0x45454f).fillRect(PLAY.x, PLAY.y + y, WALL, 1);
-    g.fillStyle(0x6a6a74).fillRect(PLAY.x + WALL - 1, PLAY.y, 1, PLAY.height);
-    this.drawPond();
-  }
-
-  private drawPond() {
-    const cx = FISHER_X;
-    const cy = PLAY.y + PLAY.height - 6;
-    const pw = 56;
-    const ph = 22;
-    const g = this.add.graphics().setDepth(0);
-    g.fillStyle(0x1a2418).fillEllipse(cx, cy, pw + 8, ph + 6);
-    g.fillStyle(0x2a3a2a).fillEllipse(cx, cy, pw + 4, ph + 3);
-    const shape = () => this.make.graphics({ x: 0, y: 0 }, false).fillStyle(0xffffff).fillEllipse(cx, cy, pw, ph).createGeometryMask();
-    const water = this.add.tileSprite(cx - pw / 2, cy - ph / 2, pw, ph, 'water').setOrigin(0).setDepth(0).setTilePosition(0, 10);
-    water.setMask(shape());
-    this.tweens.add({ targets: water, tilePositionX: WATER_SIZE, duration: 9000, repeat: -1 });
-    const shade = this.add.graphics().setDepth(0);
-    shade.fillStyle(0x0a1a2a, 0.35).fillEllipse(cx, cy, pw, ph);
-    shade.lineStyle(1, 0x9fd3ff, 0.35).strokeEllipse(cx, cy, pw - 2, ph - 2);
-    for (const [dx, dy, sz] of [[-26, -6, 3], [-19, -10, 2], [21, -9, 3], [27, -4, 2], [-10, -12, 2]] as const) {
-      g.fillStyle(0x5a5a64).fillRect(cx + dx, cy + dy, sz + 1, sz);
-      g.fillStyle(0x7a7a84).fillRect(cx + dx, cy + dy, sz, 1);
-    }
-    for (const [dx, hgt] of [[-31, 9], [-29, 12], [-33, 7], [23, 10], [25, 13]] as const) {
-      g.fillStyle(0x4a7a3a).fillRect(cx + dx, cy - 4 - hgt, 1, hgt);
-      if (hgt > 9) g.fillStyle(0x6b4a2b).fillRect(cx + dx, cy - 4 - hgt, 1, 3);
-    }
-    for (const [dx, dy, delay] of [[-14, 2, 0], [10, 4, 1300], [-2, -2, 2600]] as const) {
-      const r = this.add.ellipse(cx + dx, cy + dy, 6, 2).setStrokeStyle(1, 0xcfe8ff, 0.7).setFillStyle(0, 0).setDepth(0);
-      r.setMask(shape());
-      this.tweens.add({ targets: r, scaleX: 3, scaleY: 3, alpha: 0, duration: 1800, delay, repeat: -1, repeatDelay: 2200 });
-    }
-    const d = this.add.graphics().setDepth(1);
-    d.fillStyle(0x3a2a1a).fillRect(cx - 9, cy - 14, 18, 8);
-    for (let i = 0; i < 3; i++) d.fillStyle(i % 2 ? 0x6b4a2b : 0x7a5530).fillRect(cx - 8 + i * 6, cy - 14, 5, 7);
-    d.fillStyle(0x2a1a0a).fillRect(cx - 8, cy - 7, 2, 3).fillRect(cx + 6, cy - 7, 2, 3);
-    const tip = { x: FISHER_X + 6, y: FISHER_Y - 8 };
-    const float = { x: cx + 16, y: cy - 2 };
-    const mid = { x: (tip.x + float.x) / 2 + 2, y: tip.y + 3 };
-    const line = this.add.graphics().setDepth(6).setAlpha(0);
-    line.lineStyle(1, 0xdddddd, 0.5).lineBetween(tip.x, tip.y, mid.x, mid.y).lineBetween(mid.x, mid.y, float.x, float.y);
-    const bob = this.add.graphics({ x: float.x, y: float.y }).setDepth(6).setAlpha(0);
-    bob.fillStyle(0xd83a3a).fillRect(-1, -2, 2, 2).fillStyle(0xffffff).fillRect(-1, 0, 2, 1);
-    this.tweens.add({ targets: bob, y: float.y + 1, yoyo: true, repeat: -1, duration: 700, ease: 'Sine.easeInOut' });
-    this.bobber = [line, bob];
+  // The fisherman's table: always in the room; his wares lie on it only while he is here (they fade with him).
+  private drawStall(cloth: number) {
+    paintStall(this.add.graphics().setDepth(4), cloth);
+    const wares = this.add.graphics().setDepth(6).setAlpha(0);
+    paintWares(wares);
+    this.bobber = [wares];
   }
 
   private banner(title: string, sub: string) { showBanner(this, title, sub); }
