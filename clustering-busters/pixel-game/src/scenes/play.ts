@@ -215,7 +215,7 @@ export class PlayScene extends Phaser.Scene {
     // Scaling a physics sprite resizes its hitbox, so the moves happen on a separate picture.
     this.boss.setVisible(false);
     this.bossView = this.add.image(this.boss.x, this.boss.y, `boss_${startStage}`).setDepth(9);
-    this.heldBall = this.add.image(0, 0, 'bullet').setDepth(10).setVisible(false);
+    this.heldBall = this.add.image(0, 0, 'shard').setDepth(10).setVisible(false);
     this.dark = this.add.rectangle(PLAY.x + PLAY.width / 2, PLAY.y + PLAY.height / 2, PLAY.width, PLAY.height, 0x240008).setDepth(6).setAlpha(0);
 
     this.bullets = this.physics.add.group();
@@ -777,9 +777,9 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private bullet(x: number, y: number, angle: number, speed: number) {
-    const b = asSprite(this.bullets.create(x, y, 'bullet'));
-    b.setDepth(8);
-    (b.body as Body).setCircle(2).setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
+    const b = asSprite(this.bullets.create(x, y, 'shard'));
+    b.setDepth(8).setRotation(angle);   // a shard flies point first
+    (b.body as Body).setCircle(2, 2.5, 0.5).setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
   }
 
   private damageBoss(dmg: number, opts: { hitStop?: boolean; drops?: boolean; color?: string } = {}) {
