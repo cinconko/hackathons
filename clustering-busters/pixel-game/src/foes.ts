@@ -18,6 +18,8 @@ export interface FoeHost {
   shockwave(x: number, y: number, radius: number, color: number): void;
   hitStop(ms: number): void;
   defeated(foe: Foe): void;
+  /** A hound's collar ring is knocked off on the first real hit; it lies on the ground for the player. */
+  collarLoose(x: number, y: number): void;
 }
 
 const BODY_R: Readonly<Record<R.FoeKind, number>> = { hound: 6, brute: 7, slinger: 6 };
@@ -45,6 +47,8 @@ export class Foe {
   private knockUntil = 0;
   private flashing = false;
   private frame = 0;
+  /** Hounds wear a gold collar ring until the first real hit knocks it off. */
+  private collar = true;
   private wakeAt = 0;
 
   constructor(private readonly host: FoeHost, readonly kind: R.FoeKind, x: number, y: number, delayMs: number) {
@@ -102,7 +106,7 @@ export class Foe {
     if (this.flashing) return;
     const now = this.host.now();
     const frame = this.warn || this.lunging ? 1 : moving ? Math.floor(now / STEP_MS) % 2 : 0;
-    if (frame !== this.frame) { this.frame = frame; this.sprite.setTexture(`foe_${this.kind}_${frame}`); }
+    if (frame !== this.frame) { this.frame = frame; this.sprite.setTexture(this.frameKey(frame)); }
     this.sprite.setFlipX(this.host.player.x < this.sprite.x);
   }
 
@@ -177,17 +181,24 @@ export class Foe {
     }
   }
 
+  /** The texture key for walk frame `f`: hounds without their collar use the bare-neck frames (2-3). */
+  private frameKey(f: number): string {
+    const base = this.kind === 'hound' && !this.collar ? 2 : 0;
+    return `foe_${this.kind}_${base + f}`;
+  }
+
   hit(dmg: number, opts: { quiet?: boolean; color?: string } = {}) {
     if (this.dead) return;
     this.hp = Math.max(0, this.hp - dmg);
     this.host.floatText(this.sprite.x, this.sprite.y - 12, `-${dmg}`, opts.color ?? '#ffffff');
     if (!opts.quiet) {
+      if (this.kind === 'hound' && this.collar) { this.collar = false; this.host.collarLoose(this.sprite.x, this.sprite.y); }
       sfx(this.host.scene, 'hit');
       this.flashing = true;
       this.sprite.setTexture(`foe_${this.kind}_flash`);
       this.host.scene.time.delayedCall(60, () => {
         this.flashing = false;
-        if (!this.dead) this.sprite.setTexture(`foe_${this.kind}_${this.frame}`);
+        if (!this.dead) this.sprite.setTexture(this.frameKey(this.frame));
       });
       this.host.hitStop(dmg >= 20 ? 60 : 35);
     }

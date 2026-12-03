@@ -311,11 +311,13 @@ export class PlayScene extends Phaser.Scene {
       shockwave: (x: number, y: number, r: number, color: number) => this.shockwave(x, y, r, color),
       hitStop: (ms: number) => this.hitStop(ms),
       defeated: (foe: Foe) => this.foeDefeated(foe),
+      collarLoose: (x: number, y: number) => this.spawnRing(x, y, 'classic'),
     };
   }
 
   private foeDefeated(foe: Foe) {
-    for (const r of R.foeDrop(this.rng, this.villageLvl).rings) this.spawnRing(foe.sprite.x, foe.sprite.y, r);
+    // Hounds drop their ring by the collar (on the first hit), not when they die.
+    if (foe.kind !== 'hound') for (const r of R.foeDrop(this.rng, this.villageLvl).rings) this.spawnRing(foe.sprite.x, foe.sprite.y, r);
     this.foes = this.foes.filter((f) => !f.dead);
     if (this.foes.length) return;
     this.bullets.clear(true, true);

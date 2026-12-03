@@ -35,6 +35,15 @@ const HOUND_TOP = [
   '..oppdppdppo......',
 ];
 
+/** The hound's collar: a gold ring around the neck (rows 5-7, cols 10-11). Off = the bare neck. */
+const COLLAR_PIXELS: readonly (readonly [number, number])[] = [[5, 10], [6, 10], [6, 11], [7, 10]];
+function withCollar(top: readonly string[], on: boolean): string[] {
+  return top.map((row, y) => [...row].map((ch, x) => {
+    if (!COLLAR_PIXELS.some(([cy, cx]) => cy === y && cx === x)) return ch;
+    return on ? 'G' : 'm';
+  }).join(''));
+}
+
 const BRUTE_TOP = [
   '......oHHo......',
   '.....ohHHho.....',
@@ -65,12 +74,21 @@ const SLINGER_TOP = [
 
 /** Frames per look: two walk frames (the second is also the attack pose). */
 export const FOE_FRAMES: Readonly<Record<FoeLook, readonly (readonly string[])[]>> = {
+  // Frames 0-1: with the gold collar ring. Frames 2-3: the collar knocked off (bare neck), same walk.
   hound: [
-    [...HOUND_TOP,
+    [...withCollar(HOUND_TOP, true),
       '...omo...omo......',
       '...omo...omo......',
       '...oo....oo.......'],
-    [...HOUND_TOP,
+    [...withCollar(HOUND_TOP, true),
+      '..omo.....omo.....',
+      '.omo.......omo....',
+      '.oo.........oo....'],
+    [...withCollar(HOUND_TOP, false),
+      '...omo...omo......',
+      '...omo...omo......',
+      '...oo....oo.......'],
+    [...withCollar(HOUND_TOP, false),
       '..omo.....omo.....',
       '.omo.......omo....',
       '.oo.........oo....'],
