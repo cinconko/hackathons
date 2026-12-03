@@ -18,7 +18,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'village', name: 'Village Restored', desc: 'Grow the village to level 6',
     how: 'Spend rings in the village: gear, drinks, everything counts. At 2200 rings spent Ringfall becomes a city.' },
   { id: 'boss', name: 'Mossback Down', desc: 'Defeat Mossback',
-    how: 'Beat all three stages of Mossback in his lair, take the key from his neck and bring the treasury home.' },
+    how: 'Beat his two hounds, his gang of three and all three stages of Mossback in his lair, take the key from his neck and bring the treasury home.' },
 ];
 
 const IDS = new Set<string>(ACHIEVEMENTS.map((a) => a.id));

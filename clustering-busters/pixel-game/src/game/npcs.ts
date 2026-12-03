@@ -51,7 +51,7 @@ export function talk(id: NpcId, s: NpcState, rng: Rng): Talk {
   if (id === 'elder') {
     const lines: string[] = [];
     if (s.wins === 0) {
-      lines.push('Mossback fights in three stages, child. Each one meaner than the last.');
+      lines.push('First his hounds, then his gang, then Mossback himself in three stages, child. Each one meaner.');
       lines.push(pick(rng, [
         'Watch for the red lines. He warns you before he shoots or charges.',
         'The red circle around him means a ring of bullets is coming. Step away.',

@@ -33,11 +33,12 @@ The GitHub integration builds every push from the repo root and fails (the app l
 - **`index.html`**: keep the opening tag exactly `<head>`; the Vite plugin injects the media manifest right after it and starts sprite downloads early.
 - **Fonts in `index.html`**: write `@font-face` sources exactly as `url('./media/fonts/<name>.ttf')` (single quotes, `.ttf`); only that form gets its `?v=` hash, and an unhashed `/media/fonts` URL would stay cached for a year after a change.
 - **Phaser** is aliased to `phaser/dist/phaser-arcade-physics.min.js` (no Matter.js). The preload loader uses `imageLoadType: 'HTMLImageElement'`. `tools/import-art.sh` writes losslessly compressed PNGs.
-- **Pure modules** (`src/game/*`, `ringArt.ts`, `heroFrames.ts`, `fireFrames.ts`, `waterArt.ts`) have no Phaser and are tested with `node --test`. Imports between them keep the `.ts` extension (Node runs them directly; `tsconfig` allows it).
+- **Pure modules** (`src/game/*`, `ringArt.ts`, `heroFrames.ts`, `fireFrames.ts`, `waterArt.ts`, `foeArt.ts`) have no Phaser and are tested with `node --test`. Imports between them keep the `.ts` extension (Node runs them directly; `tsconfig` allows it).
 - **`api/`** imports shared code with a **`.js`** extension (`'../src/game/leaderboard.js'`). A `.ts` path builds but crashes on Vercel with `ERR_MODULE_NOT_FOUND`.
 - **Art style**: 1x on the game grid, whole-number scaling only. Village buildings follow the catapult: 1 px dark outline (`0x3a2a1a`), light from the upper left, chunky members, iron at the joints (`src/villageArt.ts` kit). Keep footprints when restyling (collisions depend on them).
 - **Hero**: farmer 9x16, knights 12x16, hitbox 8x10 at the feet, one front view flipped for left/right. The held weapon's grip sits at the hand on the aiming side (`handOf` in `combat.ts`).
 - **Water**: `src/waterArt.ts` paints the pond tile in code (32x32, seamless; `seaTile()` is ready for a sea). Anything that scrolls it loops by `WATER_SIZE`.
+- **Minions**: hounds and gang are text grids in `src/foeArt.ts`, only in the boss's palette (a test checks it); their AI is `src/foes.ts`. A sprite file `foe_<look>_<frame>.png` would replace the drawn one. `Combat` takes a list of targets: melee and bombs hit everyone in reach.
 - **Rings**: `src/ringArt.ts` is the one source (9x9); the game's `ring_*`, the HUD and the page logo and icons all come from it.
 - **Shops**: price tags, books and outlined wares come from `src/shopArt.ts`; the merchant's rug is the window background at every village level.
 - **Cutscenes**: `CutsceneScene` clears all tweens and timers between shots; anything a shot spawns later must go into the array its build returned.
@@ -58,13 +59,17 @@ The GitHub integration builds every push from the repo root and fails (the app l
 | Hook | What |
 |---|---|
 | `?scene=intro` / `outro` / `village` / `treasury` / `menu` / `media` | jump to a scene (`media` = the art and sound checklist) |
-| `?play` | start the fight at once; `&t=30500` fight clock (fisherman there), `&stage=2`/`3`, `&shop` (open his shop), `&dead` (boss beaten), `&lose` (bounce home) |
+| `?play` | start the fight at once; `&t=30500` fight clock (fisherman there), `&wave=2`/`3` (start at his gang / Mossback), `&stage=2`/`3`, `&shop` (open his shop), `&dead` (boss beaten), `&lose` (bounce home) |
 | `?scene=village&merchant` | open the merchant's shop (`&nodeal`: no deal animation); `&bar`, `&yard`, `&tutorial` |
 | `&wallet=10,2,1` | rings in the wallet (classic, rare, super rare). Writes the save |
 | `&kit=all`, `&armor=<id>` | own everything / wear an armour. Writes the save |
 | `&spent=800&seen=6` | village level by rings spent; `seen` = levels already watched. Writes the save |
 
 ## Log
+
+### 3 Dec
+
+- The fight comes in three waves: two hounds, his gang of three, then Mossback. Pond water painted in code.
 
 ### 15 Nov
 

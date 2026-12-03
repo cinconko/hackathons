@@ -3,7 +3,8 @@ import { PLAY, WIDTH } from '../config';
 import { drawFrame } from '../frame';
 import { bounce, dustPuff } from '../fx';
 import * as R from '../game/rules';
-import { Combat, SPELL_SPEED } from '../combat';
+import { Combat, SPELL_SPEED, type CombatTarget } from '../combat';
+import { Foe } from '../foes';
 import { addKeys, dress, heroLook, near, steer, type Keys } from '../player';
 import { handHud, hasWeapon } from '../hand';
 import { hideHandArt, showHandArt } from '../handArt';
@@ -16,7 +17,7 @@ import { WATER_SIZE } from '../waterArt';
 
 type Sprite = Phaser.Physics.Arcade.Sprite;
 type Body = Phaser.Physics.Arcade.Body;
-export interface PlayData { startMs?: number; stage?: number; openShop?: boolean; bossDead?: boolean; landing?: boolean; lose?: boolean }
+export interface PlayData { startMs?: number; stage?: number; wave?: number; openShop?: boolean; bossDead?: boolean; landing?: boolean; lose?: boolean }
 
 const FISHER_X = WIDTH / 2;
 const PLANK = 0x7a5530;
@@ -118,12 +119,21 @@ export class PlayScene extends Phaser.Scene {
   private inHitStop = false;
   private drinkNote = '';
   private villageLvl = 1;
+  private wave: R.Wave = 1;
+  private foes: Foe[] = [];
+  private foeGroup!: Phaser.Physics.Arcade.Group;
+  private nextWaveAt = Infinity;
+  private bossEntering = false;
 
   constructor() { super('play'); }
 
   create(data: PlayData = {}) {
     const save = loadSave();
     const startStage = (data.stage === 2 || data.stage === 3 ? data.stage : 1) as R.Stage;
+    this.wave = data.bossDead ? 3 : R.startWave(data.wave, data.stage);
+    this.foes = [];
+    this.nextWaveAt = Infinity;
+    this.bossEntering = false;
     const drink = save.drink ? R.DRINKS[save.drink] : null;
     if (drink) updateSave((s) => ({ ...s, drink: null }));
     const base = R.loadout(save.inventory);
@@ -189,6 +199,7 @@ export class PlayScene extends Phaser.Scene {
     (this.boss.body as Body).setCircle(r, bw / 2 - r, bh / 2 - r);
     this.boss.setVisible(false);
     this.bossView = this.add.image(this.boss.x, this.boss.y, `boss_${startStage}`).setDepth(9);
+    if (this.wave < 3) { (this.boss.body as Body).enable = false; this.bossView.setVisible(false); }
     this.heldBall = this.add.image(0, 0, 'bullet').setDepth(10).setVisible(false);
     this.dark = this.add.rectangle(PLAY.x + PLAY.width / 2, PLAY.y + PLAY.height / 2, PLAY.width, PLAY.height, 0x240008).setDepth(6).setAlpha(0);
 
@@ -197,22 +208,29 @@ export class PlayScene extends Phaser.Scene {
     this.physics.add.overlap(this.player, this.bullets, (_p, b) => { asSprite(b).destroy(); this.hurtPlayer(R.BULLET_DMG); });
     this.physics.add.overlap(this.player, this.boss, () => { if (this.hurtPlayer(R.CONTACT_DMG)) this.kickBoss('smash', this.angleToPlayer(), 240); });
     this.physics.add.overlap(this.player, this.pickups, (_p, item) => this.collect(asSprite(item)));
+    this.foeGroup = this.physics.add.group();
+    this.physics.add.collider(this.foeGroup, this.foeGroup);
+    this.physics.add.overlap(this.player, this.foeGroup, (_p, f) => {
+      const foe = asSprite(f).getData('foe') as Foe;
+      if (!foe.dead) this.hurtPlayer(foe.lunging ? R.LUNGE.dmg : R.FOE_TOUCH_DMG);
+    });
 
+    const bossTarget: CombatTarget = {
+      sprite: this.boss,
+      alive: () => this.bossFighting(),
+      hit: (dmg) => this.damageBoss(dmg),
+      effect: (e) => {
+        if (e === 'freeze') { this.slowUntil = this.fightMs + R.SPECIAL.freezeSlowMs; this.floatText(this.boss.x, this.boss.y - 22, 'SLOWED', '#9fe8ff'); }
+        else { this.poisonUntil = this.fightMs + R.SPECIAL.poisonMs; this.poisonNextTick = this.fightMs + 1000; this.floatText(this.boss.x, this.boss.y - 22, 'POISONED', '#6fd13a'); }
+      },
+    };
     this.combat = new Combat(this, {
       player: this.player,
       kit: this.kit,
       now: () => this.fightMs,
       area: { x: PLAY.x + WALL, y: PLAY.y, width: PLAY.width - WALL, height: PLAY.height },
       damageMul: () => this.damageMul(),
-      target: {
-        sprite: this.boss,
-        alive: () => !this.bossDead,
-        hit: (dmg) => this.damageBoss(dmg),
-        effect: (e) => {
-          if (e === 'freeze') { this.slowUntil = this.fightMs + R.SPECIAL.freezeSlowMs; this.floatText(this.boss.x, this.boss.y - 22, 'SLOWED', '#9fe8ff'); }
-          else { this.poisonUntil = this.fightMs + R.SPECIAL.poisonMs; this.poisonNextTick = this.fightMs + 1000; this.floatText(this.boss.x, this.boss.y - 22, 'POISONED', '#6fd13a'); }
-        },
-      },
+      targets: () => [bossTarget, ...this.foes.map((f) => f.target)],
     });
     this.keys = addKeys(this);
     this.input.setDefaultCursor('none');
@@ -247,8 +265,82 @@ export class PlayScene extends Phaser.Scene {
     playMusic(this, 'arena');
     if (data.bossDead) { this.bossHp = 0; this.killBoss(); }
     if (data.lose) this.time.delayedCall(400, () => { this.hp = 0; this.thrownOut(); });
+    if (this.wave < 3) this.spawnWave();
     if (data.landing) this.land();
+    else if (this.wave < 3) this.banner(R.WAVES[this.wave].title, R.WAVES[this.wave].sub);
     else if (startStage === 1 && !data.bossDead) this.banner('MOSSBACK', 'Stage 1 of 3');
+  }
+
+  private bossFighting() { return !this.bossDead && this.wave === 3 && !this.bossEntering; }
+
+  private spawnWave() {
+    const kinds = R.WAVES[this.wave].foes;
+    const x = PLAY.x + PLAY.width - 30;
+    kinds.forEach((kind, i) => {
+      const y = PLAY.y + ((i + 1) * PLAY.height) / (kinds.length + 1);
+      const foe = new Foe(this.foeHost(), kind, x - (i % 2) * 14, Math.round(y), i * 500);
+      this.foeGroup.add(foe.sprite);
+      this.foes.push(foe);
+    });
+  }
+
+  private foeHost() {
+    return {
+      scene: this,
+      player: this.player,
+      now: () => this.fightMs,
+      hurtPlayer: (dmg: number) => this.hurtPlayer(dmg),
+      bullet: (x: number, y: number, a: number, sp: number) => this.bullet(x, y, a, sp),
+      floatText: (x: number, y: number, msg: string, color: string) => this.floatText(x, y, msg, color),
+      shockwave: (x: number, y: number, r: number, color: number) => this.shockwave(x, y, r, color),
+      hitStop: (ms: number) => this.hitStop(ms),
+      defeated: (foe: Foe) => this.foeDefeated(foe),
+    };
+  }
+
+  private foeDefeated(foe: Foe) {
+    for (const r of R.foeDrop(this.rng, this.villageLvl).rings) this.spawnRing(foe.sprite.x, foe.sprite.y, r);
+    this.foes = this.foes.filter((f) => !f.dead);
+    if (this.foes.length) return;
+    this.nextWaveAt = this.fightMs + R.WAVE_GAP_MS;
+    this.bullets.clear(true, true);
+    sfx(this, 'stage', 0.6);
+    this.floatText(this.player.x, this.player.y - 16, 'WAVE CLEARED', '#ffcc44');
+  }
+
+  private updateWaves() {
+    for (const f of this.foes) f.update();
+    if (this.fightMs < this.nextWaveAt) return;
+    this.nextWaveAt = Infinity;
+    this.wave = (this.wave + 1) as R.Wave;
+    if (this.wave < 3) {
+      this.spawnWave();
+      this.banner(R.WAVES[this.wave].title, R.WAVES[this.wave].sub);
+    } else this.bossEnters();
+  }
+
+  // Mossback drops in from above, like his slam, once his gang is down.
+  private bossEnters() {
+    this.bossEntering = true;
+    const x = PLAY.x + PLAY.width - 50;
+    const y = PLAY.y + PLAY.height / 2;
+    (this.boss.body as Body).reset(x, y);
+    this.bossView.setVisible(true).setTexture(this.bossTexture()).setPosition(x, y - 150).setScale(1.3).setRotation(0);
+    sfx(this, 'launch', 0.7);
+    this.banner('MOSSBACK', 'Wave 3 of 3: get the key around his neck');
+    this.tweens.add({
+      targets: this.bossView, y, scaleX: 1, scaleY: 1, duration: 520, delay: 300, ease: 'Quad.easeIn',
+      onComplete: () => {
+        (this.boss.body as Body).enable = true;
+        this.bossEntering = false;
+        this.cameras.main.shake(300, 0.02);
+        sfx(this, 'land');
+        dustPuff(this, x, y + 12, 10, 20);
+        this.shockwave(x, y, 30, 0xff6a3a);
+        this.bossInvulnUntil = this.fightMs + 600;
+        this.nextShotAt = this.fightMs + 1500;
+      },
+    });
   }
 
   private land() {
@@ -272,7 +364,8 @@ export class PlayScene extends Phaser.Scene {
         this.nextShotAt = this.fightMs + 1500;
         const luck = Math.round((R.ringLuck(this.villageLvl) - 1) * 100);
         const notes = [this.drinkNote, luck ? `village bonus +${luck}% rings` : ''].filter(Boolean).join(', ');
-        this.banner('MOSSBACK', notes ? `${notes}. Get the key!` : 'Get the key around his neck');
+        const w = R.WAVES[this.wave];
+        this.banner(w.title, notes ? `${w.sub}. ${notes}` : w.sub);
       },
     });
   }
@@ -286,7 +379,8 @@ export class PlayScene extends Phaser.Scene {
     this.fightMs += delta;
     this.movePlayer();
     this.actionKeys();
-    if (!this.bossDead) { this.updateBoss(); this.animateBoss(delta); this.updateFinaleWorld(); }
+    if (this.wave < 3) this.updateWaves();
+    else if (this.bossFighting()) { this.updateBoss(); this.animateBoss(delta); this.updateFinaleWorld(); }
     if (!this.bossDead) this.updateEffects();
     this.updateRetailer();
     this.cleanupProjectiles();
@@ -352,6 +446,12 @@ export class PlayScene extends Phaser.Scene {
       case 'poison': c.projectile('proj_poison', d, SPELL_SPEED - 20, c.hitDamage(it.damage ?? 0), 'poison'); break;
       case 'paralysis':
         if (this.bossDead) { used = false; break; }
+        if (this.wave < 3) {
+          for (const f of this.foes) f.paralyze(S.paralysisMs);
+          this.bullets.clear(true, true);
+          this.floatText(p.x, p.y - 12, 'PARALYSED', '#ffee44');
+          break;
+        }
         this.paralyzedUntil = this.fightMs + S.paralysisMs;
         this.telegraph = null;
         this.bullets.clear(true, true);
@@ -359,6 +459,12 @@ export class PlayScene extends Phaser.Scene {
         break;
       case 'push': {
         c.ring(p.x, p.y, S.pushRadius, 0xffffff);
+        if (this.wave < 3) {
+          const shoved = this.foes.filter((f) => !f.dead && near(p, f.sprite.x, f.sprite.y, S.pushRadius));
+          if (!shoved.length) this.floatText(p.x, p.y - 12, 'too far', '#888888');
+          for (const f of shoved) { f.hit(c.hitDamage(it.damage ?? 0)); f.push(p.x, p.y, S.pushDistance, 220); }
+          break;
+        }
         if (this.bossDead || !near(p, boss.x, boss.y, S.pushRadius)) { this.floatText(p.x, p.y - 12, 'too far', '#888888'); break; }
         this.damageBoss(c.hitDamage(it.damage ?? 0));
         const ang = Phaser.Math.Angle.Between(p.x, p.y, boss.x, boss.y);
@@ -390,9 +496,28 @@ export class PlayScene extends Phaser.Scene {
     }
     while (this.fightMs < this.suckUntil && this.fightMs >= this.suckNextTick && !this.bossDead) {
       this.suckNextTick += 500;
-      this.damageBoss(S.suckPerSec / 2, { hitStop: false, drops: false, color: '#e03a4a' });
+      const victim = this.suckVictim();
+      if (!victim) continue;
+      if (victim === this.boss) this.damageBoss(S.suckPerSec / 2, { hitStop: false, drops: false, color: '#e03a4a' });
+      else (victim.getData('foe') as Foe).hit(S.suckPerSec / 2, { quiet: true, color: '#e03a4a' });
       this.hp = Math.min(this.kit.maxHp, this.hp + S.suckPerSec / 2);
     }
+  }
+
+  /** Health suck drains Mossback, or in the first waves the nearest of his minions. */
+  private suckVictim(): Sprite | null {
+    if (this.wave === 3) return this.bossFighting() ? this.boss : null;
+    return this.nearestFoe()?.sprite ?? null;
+  }
+
+  private nearestFoe(): Foe | null {
+    const p = this.player;
+    let best: Foe | null = null;
+    for (const f of this.foes) {
+      if (f.dead) continue;
+      if (!best || Phaser.Math.Distance.Between(p.x, p.y, f.sprite.x, f.sprite.y) < Phaser.Math.Distance.Between(p.x, p.y, best.sprite.x, best.sprite.y)) best = f;
+    }
+    return best;
   }
 
   private hurtPlayer(raw: number): boolean {
@@ -718,7 +843,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private damageBoss(dmg: number, opts: { hitStop?: boolean; drops?: boolean; color?: string } = {}) {
-    if (this.bossDead) return;
+    if (this.bossDead || this.wave < 3) return;
     if (this.fightMs < this.bossInvulnUntil || this.finale?.kind === 'slamRain') {
       if (this.fightMs >= this.immuneNoteAt) { this.floatText(this.boss.x, this.boss.y - 14, 'immune', '#888888'); this.immuneNoteAt = this.fightMs + 300; }
       return;
@@ -1077,6 +1202,7 @@ export class PlayScene extends Phaser.Scene {
       t.lineStyle(1, 0xff3a3a, 0.4 + pulse).lineBetween(d.x - 3, d.y - 3, d.x + 3, d.y + 3).lineBetween(d.x - 3, d.y + 3, d.x + 3, d.y - 3);
       if (left < 260) f.fillStyle(0xff4f7a).fillCircle(d.x, d.y - (40 * left) / 260, 2);
     }
+    for (const foe of this.foes) { foe.drawWarning(t, pulse); foe.drawStatus(f); }
     if (this.bossDead) return;
     if (now < this.slowUntil) f.fillStyle(0x9fe8ff, 0.25).fillCircle(b.x, b.y, 12);
     if (now < this.poisonUntil) for (let i = 0; i < 3; i++) f.fillStyle(0x6fd13a, 0.8).fillRect(b.x - 8 + i * 7, b.y - 14 - ((now / 8 + i * 9) % 10), 2, 2);
@@ -1084,9 +1210,10 @@ export class PlayScene extends Phaser.Scene {
       const a = now / 150 + i * (Math.PI / 2);
       f.fillStyle(0xffee44).fillRect(b.x + Math.cos(a) * 13, b.y - 4 + Math.sin(a) * 4, 2, 2);
     }
-    if (now < this.suckUntil) for (let i = 0; i < 10; i++) {
+    const v = now < this.suckUntil ? this.suckVictim() : null;
+    if (v) for (let i = 0; i < 10; i++) {
       const k = ((now / 400 + i / 10) % 1);
-      f.fillStyle(0xe03a4a, 0.9).fillRect(b.x + (p.x - b.x) * k, b.y + (p.y - b.y) * k, 2, 2);
+      f.fillStyle(0xe03a4a, 0.9).fillRect(v.x + (p.x - v.x) * k, v.y + (p.y - v.y) * k, 2, 2);
     }
     if (now < this.shieldUntil) f.lineStyle(1, 0x6aa8ff, 0.6 + 0.3 * Math.sin(now / 80)).strokeCircle(p.x, p.y, 9);
   }
@@ -1118,13 +1245,19 @@ export class PlayScene extends Phaser.Scene {
     const by = PLAY.y + 4;
     g.fillStyle(0x000000).fillRect(bx - 1, by - 1, bw + 2, 6);
     g.fillStyle(0x333333).fillRect(bx, by, bw, 4);
-    g.fillStyle(R.STAGES[this.stage].color).fillRect(bx, by, Math.round((bw * this.bossHp) / R.BOSS_MAX_HP), 4);
-    g.fillStyle(0xffffff).fillRect(bx + Math.round(bw / 3), by - 1, 1, 6).fillRect(bx + Math.round((bw * 2) / 3), by - 1, 1, 6);
+    if (this.wave < 3) {
+      const left = this.foes.reduce((sum, f) => sum + f.hp, 0);
+      g.fillStyle(R.WAVES[this.wave].color).fillRect(bx, by, Math.round((bw * left) / R.waveHp(this.wave)), 4);
+    } else {
+      g.fillStyle(R.STAGES[this.stage].color).fillRect(bx, by, Math.round((bw * this.bossHp) / R.BOSS_MAX_HP), 4);
+      g.fillStyle(0xffffff).fillRect(bx + Math.round(bw / 3), by - 1, 1, 6).fillRect(bx + Math.round((bw * 2) / 3), by - 1, 1, 6);
+    }
 
     const now = this.fightMs;
     const status = [now < this.slowUntil ? 'slow' : '', now < this.poisonUntil ? `poison ${Math.ceil((this.poisonUntil - now) / 1000)}s` : '', now < this.paralyzedUntil ? 'stunned' : '']
       .filter(Boolean).join(' ');
-    this.texts.boss.setText(!this.bossDead ? `MOSSBACK ${this.stage}/3` : this.doorOpen ? '<- the hidden door is west' : 'Take the key!');
+    const foeTitle = this.wave < 3 ? `WAVE ${this.wave}/3 ${R.WAVES[this.wave].hud}` : `MOSSBACK ${this.stage}/3`;
+    this.texts.boss.setText(!this.bossDead ? foeTitle : this.doorOpen ? '<- the hidden door is west' : 'Take the key!');
     this.texts.status.setText(this.bossDead ? '' : status);
     if (this.hand.visible) {
       const readyFrac = this.combat.readyFrac();
@@ -1213,16 +1346,18 @@ export class PlayScene extends Phaser.Scene {
 
     (this.player.body as Body).setVelocity(0, 0).enable = false;
     (this.boss.body as Body).setVelocity(0, 0).enable = false;
+    for (const f of this.foes) f.halt();
     this.telegraph = null;
     this.bullets.clear(true, true);
     this.combat.clearShots();
     this.tweens.killTweensOf(this.player);
     this.player.setAlpha(1);
     this.fisherPrompt.setVisible(false);
-    this.banner('MOSSBACK SMASHES YOU', '...all the way back to the village');
+    this.banner(this.wave === 1 ? 'THE HOUNDS GOT YOU' : this.wave === 2 ? 'THE GANG GOT YOU' : 'MOSSBACK SMASHES YOU', '...all the way back to the village');
 
     const p = this.player;
-    const dir = p.x <= this.boss.x ? -1 : 1;
+    const smasher = this.wave < 3 ? this.nearestFoe()?.sprite ?? this.boss : this.boss;
+    const dir = p.x <= smasher.x ? -1 : 1;
     const clampX = (x: number) => Phaser.Math.Clamp(x, PLAY.x + WALL + 6, PLAY.x + PLAY.width - 6);
     this.tweens.add({
       targets: this.bossView, scaleY: 0.75, scaleX: 1.2, rotation: 0, duration: 160, yoyo: true, ease: 'Quad.easeOut',
