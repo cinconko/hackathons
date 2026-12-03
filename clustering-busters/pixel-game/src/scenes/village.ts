@@ -126,7 +126,7 @@ export class VillageScene extends Phaser.Scene {
   private keys!: Keys;
   private cat!: Catapult;
   private prompt!: Phaser.GameObjects.Text;
-  private signs: { text: Phaser.GameObjects.Text; y: number; at: { x: number; y: number }; on: boolean }[] = [];
+  private signs: { text: Phaser.GameObjects.Text; y: number; at: { x: number; y: number }; hide?: () => boolean; on: boolean }[] = [];
   private signsPreview = false;
   private wallet!: ReturnType<typeof walletHud>;
   private panel: Phaser.GameObjects.Container | null = null;
@@ -318,19 +318,19 @@ export class VillageScene extends Phaser.Scene {
 
   // Place names as wooden signboards above the scenery, so roofs, bunting and villagers never hide them.
   // Each shows for a moment on arrival, then pops up only while the hero walks toward its place.
-  private sign(x: number, y: number, text: string, color: string, at: { x: number; y: number }) {
+  private sign(x: number, y: number, text: string, color: string, at: { x: number; y: number }, hide?: () => boolean) {
     const t = this.add.text(x, y, text, { ...FONT, color, align: 'center', backgroundColor: '#3a2a1ae6', padding: { x: 2, y: 1 } })
       .setOrigin(0.5).setDepth(900).setAlpha(0).setVisible(false);
-    this.signs.push({ text: t, y, at, on: false });
+    this.signs.push({ text: t, y, at, hide, on: false });
     return t;
   }
 
   private updateSigns() {
     const p = this.player;
     const dist = (s: (typeof this.signs)[number]) => Phaser.Math.Distance.Between(p.x, p.y, s.at.x, s.at.y);
-    const nearest = this.signs.reduce<(typeof this.signs)[number] | null>((best, s) => (dist(s) < SIGN_RADIUS && (!best || dist(s) < dist(best)) ? s : best), null);
+    const nearest = this.signs.reduce<(typeof this.signs)[number] | null>((best, s) => (dist(s) < SIGN_RADIUS && !s.hide?.() && (!best || dist(s) < dist(best)) ? s : best), null);
     for (const s of this.signs) {
-      const on = this.signsPreview || s === nearest;
+      const on = (this.signsPreview && !s.hide?.()) || s === nearest;
       if (on === s.on) continue;
       s.on = on;
       this.tweens.killTweensOf(s.text);
@@ -1027,7 +1027,8 @@ export class VillageScene extends Phaser.Scene {
     block(x - 2, y, 3, h);
     block(x + w - 1, y, 3, h);
     this.solids.refresh();
-    this.add.text(x + 3, y + h - 9, 'TRAINING', { ...FONT, color: '#ff9a6a' }).setDepth(4);
+    const gate = { x: YARD_GAP.x + YARD_GAP.width / 2, y: y - 4 };
+    this.sign(gate.x, y - 8, 'TRAINING', '#ff9a6a', gate, () => this.insideYard());
 
     this.dummy = this.physics.add.sprite(DUMMY.x, DUMMY.y, 'dummy').setDepth(9).setImmovable(true);
     (this.dummy.body as Body).setCircle(8, 0, 5);
