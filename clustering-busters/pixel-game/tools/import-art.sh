@@ -43,7 +43,7 @@ make WoodenFloor.jpg      floor_wood      64x36   tile
 make WoodenWall.png       wall_wood       30x20   tile
 # Paths: dirt (camp), cobblestone (village), stone brick (town); the village paves as it grows
 make Path_1.png           path_dirt       32x32   ttile
-make Path_2.png           path_cobble     40x40   ttile
+make Path_2Ver02.png      path_cobble     40x40   ttile
 make Path_3.png           path_brick      40x40   ttile
 make Sky03.avif           sky             312x172 cover
 
@@ -68,6 +68,12 @@ for m in copper bronze iron steel magnetite; do make "Armor/Hero/$m.png" "hero_$
 # The hero himself: the farmer (no armour; it replaces the old 8x10 placeholder everywhere), and in leather
 make Hero/farmer.png             player          9x16 cut
 make Hero/leather.png            hero_leather    9x16 cut
+make villagers/villager_a.png   villager_a     9x16 cut
+make villagers/villager_b.png   villager_b     9x16 cut
+make villagers/elder.png        elder          9x16 cut
+make villagers/grandpa.png      grandpa        9x16 cut
+make villagers/kid.png          kid            7x12 cut
+make villagers/fisher.png       fisher         14x16 tile
 make Boss_Ver02.png              boss_art        32x35 cut
 # Campfire: level 1 wood only, level 2 in a ring of stones (boot adds the flicker frames).
 make Campfire/Campfire_1.png     campfire_wood   18x17 cut
