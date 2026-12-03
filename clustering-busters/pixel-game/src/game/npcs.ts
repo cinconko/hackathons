@@ -54,7 +54,7 @@ export function talk(id: NpcId, s: NpcState, rng: Rng): Talk {
       lines.push('First his hounds, then his gang, then Mossback himself in three stages, child. Each one meaner.');
       lines.push(pick(rng, [
         'Watch for the red lines. He warns you before he shoots or charges.',
-        'The red circle around him means a ring of bullets is coming. Step away.',
+        'The red circle around him means a circle of rings is coming. Step away.',
         'When he lifts a giant ring, get off its red line. It comes back to him, mind!',
         'A cracked ring snaps where his red line forks. Stand in the gap, not on a branch.',
         'If he crushes a ring over his head, slip between the red rays before it bursts.',

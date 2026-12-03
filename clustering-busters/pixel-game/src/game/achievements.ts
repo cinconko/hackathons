@@ -6,7 +6,7 @@ export interface Achievement { id: AchievementId; name: string; desc: string; ho
 
 export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'tutorial', name: 'Drilled', desc: "Finish Sergeant Brann's training",
-    how: 'Talk to Sergeant Brann by the training yard. Walk in, hit the dummy 3 times, dodge 3 balls, then listen to the end. Skipping does not count.' },
+    how: 'Talk to Sergeant Brann by the training yard. Walk in, hit the dummy 3 times, dodge 3 rings, then listen to the end. Skipping does not count.' },
   { id: 'merchant', name: 'First Deal', desc: 'Buy from the merchant',
     how: 'Walk to the ring merchant on the north path and press E. Pick any card you can pay for and buy it.' },
   { id: 'well', name: 'Splash!', desc: 'Fall into the village well',

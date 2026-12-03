@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BOOMERANG, BULLET_DMG, CRACKED, finaleMove, forkAngles, SHATTER, stageOneMove, starAngles, STAGES } from '../src/game/rules.ts';
-import { RING_PIXELS } from '../src/ringArt.ts';
-import { crackPoints, shardPixels } from '../src/shardArt.ts';
+import { RING_LOOKS, RING_PIXELS } from '../src/ringArt.ts';
+import { crackPoints, shardPixels, THROWN_RING, thrownRingPixels } from '../src/shardArt.ts';
 
 const key = (p: { x: number; y: number }) => `${p.x},${p.y}`;
 
@@ -23,7 +23,7 @@ test('the left half is on the left, the right half on the right; the crack is wh
   for (const c of crackPoints()) assert.notEqual(RING_PIXELS[c.y][c.x], '.', 'a crack sits on the band');
 });
 
-test('stage 1 throws a cracked ring every third attack, its ring of balls otherwise', () => {
+test('stage 1 throws a cracked ring every third attack, its circle of rings otherwise', () => {
   assert.equal(STAGES[1].pattern, 'ring');
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(stageOneMove), ['ring', 'ring', 'cracked', 'ring', 'ring', 'cracked']);
 });
@@ -46,4 +46,17 @@ test('the shatter is a finale move; its shards fan out evenly, one straight alon
   assert.equal(star.length, SHATTER.shards);
   assert.equal(star[0], 0.5);
   for (let i = 1; i < star.length; i++) assert.ok(Math.abs(star[i] - star[i - 1] - (Math.PI * 2) / SHATTER.shards) < 1e-9);
+});
+
+test('what Mossback throws is a ring, not a ball: hollow, with a gem on top', () => {
+  const rows = THROWN_RING.map((r) => Array.from(r));
+  assert.notEqual(rows[0][2], '.', 'a gem on top');
+  assert.equal(rows[2][2], '.', 'a hole in the middle');
+  assert.equal(rows[3][2], '.', 'a hole in the middle');
+  assert.ok(thrownRingPixels().length >= 10);
+});
+
+test("thrown rings never use a collectible ring's colours, so you can tell them apart", () => {
+  const collectible = new Set(Object.values(RING_LOOKS).flatMap((look) => Object.values(look)));
+  for (const p of thrownRingPixels()) assert.ok(!collectible.has(p.color), `#${p.color.toString(16)} is a pickup colour`);
 });
