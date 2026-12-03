@@ -230,19 +230,19 @@ export function makeVillageArt(s: Phaser.Scene) {
     px(DARK, 8, 13, 2, 6); px(0x1a1a24, 8, 14, 2, 4);
     px(DARK, 6, 25, 6, 9); px(WOOD.m, 7, 26, 4, 8); px(WOOD.l, 7, 26, 1, 8); px(IRON, 7, 28, 4, 1); px(IRON, 7, 31, 4, 1);
   });
+  // The flag: a solid cloth on the pole. Only its tip (the last three columns) flutters up or down one row,
+  // so the outline stays one connected shape in every frame. Frame 0 is flat, 1 and 2 are the two flutters.
+  const FLUTTER = [0, 1, -1] as const;
   for (let f = 0; f < 3; f++) {
     tex(`flag_${f}`, 10, 12, () => {
       px(DARK, 0, 0, 2, 12); px(WOOD.l, 0, 1, 1, 11); px(GOLDT.m, 0, 0, 2, 1);
-      const wave = [[0, 0, 1, 1, 0, 0, 0, 0], [0, 1, 1, 0, 0, 1, 1, 0], [1, 1, 0, 0, 0, 0, 1, 1]][f];
       for (let c = 0; c < 8; c++) {
-        const y = 1 + wave[c];
-        px(DARK, 2 + c, y, 1, 7);
-        px(c < 7 ? 0xd83a3a : DARK, 2 + c, y + 1, 1, 5);
-        if (c < 7) { px(GOLDT.m, 2 + c, y + 3, 1, 1); px(0xff6a5a, 2 + c, y + 1, 1, 1); }
+        const top = 1 + (c >= 5 ? FLUTTER[f] : 0);
+        px(DARK, 2 + c, top, 1, 7);
+        if (c < 7) { px(0xd83a3a, 2 + c, top + 1, 1, 5); px(0xff6a5a, 2 + c, top + 1, 1, 1); px(GOLDT.m, 2 + c, top + 3, 1, 1); }
       }
     });
   }
-  if (!s.textures.exists('flag')) tex('flag', 10, 12, () => { px(DARK, 0, 0, 2, 12); px(0xd83a3a, 2, 1, 7, 5); px(GOLDT.m, 2, 3, 7, 1); });
 
   const dummy = (key: string, flash: boolean) => tex(key, 16, 26, () => {
     const W = flash ? 0xffffff : 0;
