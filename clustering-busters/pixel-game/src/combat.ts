@@ -19,7 +19,7 @@ export interface CombatTarget {
 
 export interface CombatOptions {
   player: Sprite;
-  target: CombatTarget;
+  targets: () => readonly CombatTarget[];
   kit: R.Loadout;
   now: () => number;
   area: Area;
@@ -59,7 +59,6 @@ export class Combat {
   constructor(private readonly scene: Phaser.Scene, private readonly o: CombatOptions) {
     this.wIndex = o.kit.weapons.length > 1 ? 1 : 0;
     this.shots = scene.physics.add.group();
-    scene.physics.add.overlap(o.target.sprite, this.shots, (_t, s) => this.shotHit(s as Sprite));
     this.aimG = scene.add.graphics().setDepth(8);
     this.held = scene.add.image(0, 0, 'held_fists').setDepth(11).setVisible(false);
     this.crosshair = scene.add.image(0, 0, 'crosshair').setDepth(990).setVisible(false);
@@ -123,19 +122,16 @@ export class Combat {
     const w = this.currentWeapon();
     const now = this.o.now();
     const ready = now >= (this.weaponReadyAt[w.id] ?? 0);
-    const t = this.o.target.sprite;
-    const alive = this.o.target.alive();
+    const alive = this.alive().map((t) => t.sprite);
     let hits: boolean;
 
     if (w.kind === 'melee') {
       const reach = w.reach * 0.6;
-      hits = alive && Phaser.Math.Distance.Between(p.x + d.x * reach, p.y + d.y * reach, t.x, t.y) < HIT_R + reach;
+      hits = alive.some((t) => Phaser.Math.Distance.Between(p.x + d.x * reach, p.y + d.y * reach, t.x, t.y) < HIT_R + reach);
       g.fillStyle(hits ? 0xff5a5a : 0xffffff, ready ? 0.22 : 0.08);
       g.slice(p.x, p.y, w.reach + 3, a - 0.75, a + 0.75, false).fillPath();
     } else {
-      const along = (t.x - p.x) * d.x + (t.y - p.y) * d.y;
-      const off = Math.abs((t.x - p.x) * d.y - (t.y - p.y) * d.x);
-      hits = alive && along > 0 && off < HIT_R;
+      hits = alive.some((t) => (t.x - p.x) * d.x + (t.y - p.y) * d.y > 0 && Math.abs((t.x - p.x) * d.y - (t.y - p.y) * d.x) < HIT_R);
       g.fillStyle(hits ? 0xff5a5a : 0xffffff, ready ? 0.7 : 0.25);
       for (let i = 1; i <= 12; i++) g.fillRect(Math.round(p.x + d.x * (6 + i * 6)), Math.round(p.y + d.y * (6 + i * 6)), 1, 1);
     }
@@ -190,9 +186,10 @@ export class Combat {
     const cy = p.y + dir.y * reach;
     const fx = this.scene.add.image(cx, cy, w.id === 'fists' ? 'punch' : 'slash').setRotation(Math.atan2(dir.y, dir.x)).setDepth(p.depth + 1).setScale(Math.max(0.7, w.reach / 16));
     this.scene.tweens.add({ targets: fx, alpha: 0, duration: 160, onComplete: () => fx.destroy() });
-    const t = this.o.target;
-    if (t.alive() && Phaser.Math.Distance.Between(cx, cy, t.sprite.x, t.sprite.y) < HIT_R + reach) t.hit(dmg);
+    for (const t of this.alive()) if (Phaser.Math.Distance.Between(cx, cy, t.sprite.x, t.sprite.y) < HIT_R + reach) t.hit(dmg);
   }
+
+  private alive() { return this.o.targets().filter((t) => t.alive()); }
 
   projectile(texture: string, dir: Dir, speed: number, dmg: number, effect: ShotEffect = '') {
     const p = this.o.player;
@@ -208,14 +205,11 @@ export class Combat {
     this.scene.tweens.add({ targets: fx, alpha: 0, scale: grow, duration: ms, ease: 'Quad.easeOut', onComplete: () => fx.destroy() });
   }
 
-  private shotHit(s: Sprite) {
-    if (!s.active) return;
+  private shotHit(s: Sprite, t: CombatTarget) {
     const dmg = s.getData('dmg') as number;
     const effect = s.getData('effect') as ShotEffect;
     this.flash(`${s.texture.key}_hit`, s.x, s.y, 1.4, 280, s.depth + 1);
     s.destroy();
-    const t = this.o.target;
-    if (!t.alive()) return;
     t.hit(dmg);
     if (effect) t.effect?.(effect);
   }
@@ -237,8 +231,7 @@ export class Combat {
       const blast = sc.add.image(tx, ty, 'blast').setDepth(p.depth + 1).setScale(0.4);
       sc.tweens.add({ targets: blast, scale: 1.3, alpha: 0, duration: 320, onComplete: () => blast.destroy() });
       sc.cameras.main.shake(180, 0.015);
-      const t = this.o.target;
-      if (t.alive() && Phaser.Math.Distance.Between(tx, ty, t.sprite.x, t.sprite.y) < S.bombRadius + 10) t.hit(this.hitDamage(damage));
+      for (const t of this.alive()) if (Phaser.Math.Distance.Between(tx, ty, t.sprite.x, t.sprite.y) < S.bombRadius + 10) t.hit(this.hitDamage(damage));
     });
   }
 
@@ -247,10 +240,14 @@ export class Combat {
     this.scene.tweens.add({ targets: c, radius: r, alpha: 0, duration: 300, onComplete: () => c.destroy() });
   }
 
+  /** Once a frame: a shot hits the first live target it touches, then old or stray shots go. */
   cleanup() {
     const A = this.o.area;
     const now = this.o.now();
+    const targets = this.alive();
     for (const s of [...this.shots.getChildren()] as Sprite[]) {
+      const t = targets.find((t) => t.alive() && this.scene.physics.overlap(s, t.sprite));
+      if (t) { this.shotHit(s, t); continue; }
       const out = s.x < A.x - 2 || s.x > A.x + A.width + 2 || s.y < A.y - 2 || s.y > A.y + A.height + 2;
       if (out || now > (s.getData('dies') as number)) s.destroy();
     }

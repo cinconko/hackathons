@@ -7,6 +7,7 @@ import { CATALOG, RARITY_ORDER, STAGES, type ArmorId, type CatalogId } from '../
 import { mediaStatus, ROBES } from '../media';
 import { paintRing, RING_LOOKS, RING_SIZE } from '../ringArt';
 import { pondTile, WATER_SIZE } from '../waterArt';
+import { FOE_FRAMES, foeImage, type FoeLook } from '../foeArt';
 import { loadSave, updateSave } from '../save';
 
 const BOSS_W = 32;
@@ -61,6 +62,7 @@ export class BootScene extends Phaser.Scene {
   create() {
     this.weaponArt();
     this.bossArt();
+    this.foeArt();
     this.campfireArt();
     const g = this.make.graphics({ x: 0, y: 0 }, false);
     const tex = (key: string, w: number, h: number, draw: () => void) => {
@@ -427,7 +429,7 @@ export class BootScene extends Phaser.Scene {
     if (armor !== null) updateSave((s) => ({ ...s, inventory: { ...s.inventory, armor: armor && armor !== 'none' ? armor as ArmorId : null } }));
     const scene = q.get('scene');
     if (q.has('play')) {
-      this.scene.start('play', { startMs: Number(q.get('t') ?? 0), stage: Number(q.get('stage') ?? 1), openShop: q.has('shop'), bossDead: q.has('dead'), lose: q.has('lose'), landing: false });
+      this.scene.start('play', { startMs: Number(q.get('t') ?? 0), stage: Number(q.get('stage') ?? 1), wave: Number(q.get('wave') ?? 1), openShop: q.has('shop'), bossDead: q.has('dead'), lose: q.has('lose'), landing: false });
     } else if (scene && ['intro', 'outro', 'village', 'treasury', 'menu', 'media'].includes(scene)) {
       this.scene.start(scene, scene === 'treasury' ? { found: [], wallet: loadSave().wallet, timeMs: 60_000 } : { openShop: q.has('merchant'), openBar: q.has('bar'), inYard: q.has('yard'), tutorial: q.has('tutorial') });
     } else {
@@ -482,14 +484,33 @@ export class BootScene extends Phaser.Scene {
     return { w: c.width, h: c.height, data: ctx.getImageData(0, 0, c.width, c.height) };
   }
 
-  private addPixels(key: string, img: ImageData) {
+  private addPixels(key: string, img: ImageData, fromFile = true) {
     if (this.textures.exists(key)) return;
     const c = document.createElement('canvas');
     c.width = img.width;
     c.height = img.height;
     c.getContext('2d')!.putImageData(img, 0, 0);
     this.textures.addCanvas(key, c);
-    mediaStatus.fromFiles.add(key);
+    if (fromFile) mediaStatus.fromFiles.add(key);
+  }
+
+  // Mossback's hounds and gang: painted from src/foeArt.ts unless a sprite file of the same key exists.
+  private foeArt() {
+    for (const look of Object.keys(FOE_FRAMES) as FoeLook[]) {
+      FOE_FRAMES[look].forEach((_, f) => {
+        const key = `foe_${look}_${f}`;
+        if (this.textures.exists(key)) { mediaStatus.fromFiles.add(key); return; }
+        const { w, h, rows } = foeImage(look, f);
+        const img = new ImageData(w, h);
+        rows.forEach((row, y) => row.forEach((c, x) => {
+          if (c !== null) img.data.set([(c >> 16) & 255, (c >> 8) & 255, c & 255, 255], (y * w + x) * 4);
+        }));
+        this.addPixels(key, img, false);
+      });
+      const { data } = this.pixels(`foe_${look}_0`);
+      for (let i = 0; i < data.data.length; i += 4) if (data.data[i + 3]) data.data.fill(255, i, i + 3);
+      this.addPixels(`foe_${look}_flash`, data, false);
+    }
   }
 
   private bossArt() {

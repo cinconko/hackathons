@@ -15,7 +15,7 @@ Web page: your name on the leaderboard -> PLAY (the game sits in the page)
 Menu -> opening cutscene (6 shots, dialogue; first start only, skippable)
      -> Sergeant Brann's training (walk in, hit the dummy, dodge; skippable, once)
 Village: merchant, bar, well, training yard, catapult
-Catapult -> fly -> Mossback's lair: 3 stages, the fisherman every 30 s
+Catapult -> fly -> Mossback's lair: 3 waves (2 hounds, his gang of 3, Mossback in 3 stages), the fisherman every 30 s
 Key drops -> hidden door -> treasury (3 chests) -> results
      -> first win: the ending cutscene ("THE END")
      -> leaderboard (your place) -> village
@@ -35,6 +35,7 @@ Lose -> bounced home (Grandpa greets you the first time)
 | Rings = the only money | Classic 5, rare 25, super rare 100 (70 / 25 / 5 % of drops). A new game starts with 100 |
 | Weapons chart | 5 ranged (sling to hand cannon), 6 melee (dagger to spear), 8 specials (keys 1-8), 6 armors (-5 % to -75 % damage). Buy once, equip in the gear window |
 | Fight | Mouse aims; click/Space attacks; Q switches fists / melee / ranged; 1-8 specials. Crosshair red = would hit; the weapon sits in the hero's hand and sweeps / jabs / recoils |
+| Waves | Wave 1: two **hounds** (lunge along a red line, then back off). Wave 2: his **gang**, two brutes (ground smash, red circle) and a slinger (keeps away, throws along a red line). Wave 3: Mossback drops in. Minions wear his colours (drawn in `src/foeArt.ts`), drop a ring each (a second one with the village bonus); specials work on them too |
 | Mossback | 600 HP, 3 stages: a ring of balls (red circle warning), aimed throws (red lines), spirals, charges and a finale (giant ball, slam rain). Every attack is warned first |
 | Fisherman | At the pond every 30 s for 10 s: 3 of 4 supplies (potion, big potion, whetstone, boots) laid on a net, same tags and book as the merchant. The fight pauses while you shop |
 | Treasury | A stone vault: the door bursts open, chests on a dais, rings arc out, a big tally |

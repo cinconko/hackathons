@@ -395,6 +395,45 @@ export function stageStartHp(stage: Stage, maxHp: number = BOSS_MAX_HP): number 
   return stage === 1 ? maxHp : stage === 2 ? Math.floor((maxHp * 2) / 3) : Math.floor(maxHp / 3);
 }
 
+// The fight comes in three waves: his hounds, then his gang, then Mossback himself.
+export type FoeKind = 'hound' | 'brute' | 'slinger';
+export type Wave = 1 | 2 | 3;
+export interface FoeInfo {
+  readonly name: string;
+  readonly hp: number;
+  readonly speed: number;
+  readonly attackEveryMs: number;
+  readonly warnMs: number;
+  readonly reach: number;
+}
+export const FOES: Readonly<Record<FoeKind, FoeInfo>> = {
+  hound: { name: 'Hound', hp: 60, speed: 50, attackEveryMs: 2400, warnMs: 450, reach: 70 },
+  brute: { name: 'Brute', hp: 110, speed: 26, attackEveryMs: 2600, warnMs: 600, reach: 24 },
+  slinger: { name: 'Slinger', hp: 70, speed: 34, attackEveryMs: 2300, warnMs: 450, reach: 140 },
+};
+export const FOE_TOUCH_DMG = 6;
+export const LUNGE = { speed: 190, ms: 320, dmg: 15, restMs: 650 } as const;
+export const SMASH = { radius: 24, dmg: 16 } as const;
+export const SLINGER_RANGE = { near: 55, far: 95 } as const;
+export const WAVE_GAP_MS = 1100;
+
+export interface WaveInfo { readonly title: string; readonly sub: string; readonly hud: string; readonly color: number; readonly foes: readonly FoeKind[] }
+export const WAVES: Readonly<Record<Wave, WaveInfo>> = {
+  1: { title: "MOSSBACK'S HOUNDS", sub: 'Wave 1 of 3', hud: 'HOUNDS', color: 0xd953a8, foes: ['hound', 'hound'] },
+  2: { title: "MOSSBACK'S GANG", sub: 'Wave 2 of 3', hud: 'GANG', color: 0xd29e40, foes: ['brute', 'slinger', 'brute'] },
+  3: { title: 'MOSSBACK', sub: 'Wave 3 of 3', hud: 'MOSSBACK', color: STAGES[1].color, foes: [] },
+};
+
+export function waveHp(wave: Wave): number {
+  return WAVES[wave].foes.reduce((sum, f) => sum + FOES[f].hp, 0);
+}
+
+/** The wave a fight starts in: the dev hook's boss stage skips straight to Mossback. */
+export function startWave(wave: unknown, stage: unknown): Wave {
+  if (stage === 2 || stage === 3) return 3;
+  return wave === 2 || wave === 3 ? wave : 1;
+}
+
 export interface Drop { rings: Rarity[] }
 export const RING_BONUS_PER_LEVEL = 0.15;
 export function ringLuck(villageLevel: number): number {
@@ -410,6 +449,12 @@ export function stageDrop(rng: Rng, villageLevel = 1): Drop {
 export function deathDrop(rng: Rng, villageLevel = 1): Drop {
   const base: Rarity[] = [rollRing(rng, 'rare'), rollRing(rng, 'rare'), rollRing(rng), 'classic'];
   return { rings: [...base, ...extra(rng, base.length, villageLevel)] };
+}
+/** A beaten minion drops one ring; the village bonus is the chance of a second (+15 % a level). */
+export function foeDrop(rng: Rng, villageLevel = 1): Drop {
+  const rings: Rarity[] = [rollRing(rng)];
+  if (rng() < ringLuck(villageLevel) - 1) rings.push(rollRing(rng));
+  return { rings };
 }
 export const RING_ON_HIT_CHANCE = 0.15;
 export function hitDrop(rng: Rng, villageLevel = 1): Rarity | null {

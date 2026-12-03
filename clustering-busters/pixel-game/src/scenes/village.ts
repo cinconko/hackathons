@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { openAchievementBook } from './achievementBook';
 import { PLAY, WIDTH } from '../config';
 import { drawFrame } from '../frame';
-import { Combat, SPELL_SPEED } from '../combat';
+import { Combat, SPELL_SPEED, type CombatTarget } from '../combat';
 import { bounce, dustPuff } from '../fx';
 import {
   addRings, buyItem, SPECIAL, DRINK_ORDER, DRINKS, equip, item, KIND_NAMES, loadout, pay, ringLuck, dealFits, dealMerchant, MERCHANT_NAMES, MERCHANT_SELLS, villageLevel, villageProgress, walletValue, WELL_RING_CHANCE,
@@ -995,20 +995,21 @@ export class VillageScene extends Phaser.Scene {
     this.dummy = this.physics.add.sprite(DUMMY.x, DUMMY.y, 'dummy').setDepth(9).setImmovable(true);
     (this.dummy.body as Body).setCircle(8, 0, 5);
     this.physics.add.collider(this.player, this.dummy);
+    const dummy: CombatTarget = {
+      sprite: this.dummy,
+      alive: () => true,
+      hit: (dmg) => this.hitDummy(dmg),
+      effect: (e) => {
+        if (e === 'freeze') floatText(this, DUMMY.x, DUMMY.y - 22, 'SLOWED', '#9fe8ff');
+        else this.dummyTicks(SPECIAL.poisonMs / 1000, 1000, SPECIAL.poisonTickDmg, '#6fd13a', 'POISONED');
+      },
+    };
     this.combat = new Combat(this, {
       player: this.player,
       kit: loadout(loadSave().inventory),
       now: () => this.time.now,
       area: YARD,
-      target: {
-        sprite: this.dummy,
-        alive: () => true,
-        hit: (dmg) => this.hitDummy(dmg),
-        effect: (e) => {
-          if (e === 'freeze') floatText(this, DUMMY.x, DUMMY.y - 22, 'SLOWED', '#9fe8ff');
-          else this.dummyTicks(SPECIAL.poisonMs / 1000, 1000, SPECIAL.poisonTickDmg, '#6fd13a', 'POISONED');
-        },
-      },
+      targets: () => [dummy],
     });
     this.trainText = this.add.text(PLAY.x + PLAY.width - 4, PLAY.y + PLAY.height - 10, '', { ...FONT, color: '#ffffff', backgroundColor: '#000000aa', padding: { x: 2, y: 0 } })
       .setOrigin(1, 0).setDepth(950).setVisible(false);
