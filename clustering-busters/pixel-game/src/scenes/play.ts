@@ -5,7 +5,7 @@ import { bounce, dustPuff } from '../fx';
 import * as R from '../game/rules';
 import { Combat, SPELL_SPEED, type CombatTarget } from '../combat';
 import { Foe } from '../foes';
-import { addKeys, dress, heroLook, near, steer, type Keys } from '../player';
+import { addKeys, dress, heroLook, near, setLean, steer, type Keys } from '../player';
 import { handHud, hasWeapon } from '../hand';
 import { hideHandArt, showHandArt } from '../handArt';
 import { playMusic, sfx } from '../media';
@@ -608,6 +608,9 @@ export class PlayScene extends Phaser.Scene {
     this.cameras.main.shake(100, 0.008);
     this.floatText(this.player.x, this.player.y - 12, `-${dmg}`, '#ff6a6a');
     this.tweens.add({ targets: this.player, alpha: 0.2, yoyo: true, repeat: 4, duration: 90, onComplete: () => this.player.setAlpha(1) });
+    // Flinch: the hero leans back for a moment.
+    setLean(this.player, 'hurt', true, this.player.flipX ? 1 : -1);
+    this.time.delayedCall(160, () => setLean(this.player, 'hurt', false));
     if (this.hp <= 0) this.thrownOut();
     return true;
   }

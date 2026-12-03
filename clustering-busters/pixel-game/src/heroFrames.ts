@@ -34,5 +34,21 @@ export function heroFrame(src: Uint8ClampedArray, w: number, h: number, frame: H
   return out;
 }
 
+/** Strike pose: the upper body (everything above the last 6 rows) leans `shift` px; the legs stay. */
+export function leanFrame(src: Uint8ClampedArray, w: number, h: number, shift: number): Uint8ClampedArray {
+  const out = new Uint8ClampedArray(src);
+  const top = h - 6;
+  for (let y = 0; y < top; y++) {
+    for (let x = 0; x < w; x++) out.fill(0, (y * w + x) * 4, (y * w + x) * 4 + 4);
+    for (let x = 0; x < w; x++) {
+      const nx = x + shift;
+      if (nx < 0 || nx >= w) continue;
+      const s = (y * w + x) * 4;
+      if (src[s + 3] >= 128) out.set(src.subarray(s, s + 4), (y * w + nx) * 4);
+    }
+  }
+  return out;
+}
+
 export const WALK: readonly (HeroFrame | null)[] = ['left', null, 'right', null];
 export const WALK_MS = 140;
