@@ -12,6 +12,7 @@ import { loadSave, updateSave } from '../save';
 import { startRun } from '../leaderboard';
 import { banner as showBanner, clearBanner, fadeToScene, floatText as showFloat, FONT, walletHud } from '../ui';
 import { BOOK_H, BOOK_PAGE, clothPatch, crisp, priceTag, shopBook, wareArt } from '../shopArt';
+import { WATER_SIZE } from '../waterArt';
 
 type Sprite = Phaser.Physics.Arcade.Sprite;
 type Body = Phaser.Physics.Arcade.Body;
@@ -1160,7 +1161,7 @@ export class PlayScene extends Phaser.Scene {
     const shape = () => this.make.graphics({ x: 0, y: 0 }, false).fillStyle(0xffffff).fillEllipse(cx, cy, pw, ph).createGeometryMask();
     const water = this.add.tileSprite(cx - pw / 2, cy - ph / 2, pw, ph, 'water').setOrigin(0).setDepth(0).setTilePosition(0, 10);
     water.setMask(shape());
-    this.tweens.add({ targets: water, tilePositionX: 37, duration: 9000, repeat: -1 });
+    this.tweens.add({ targets: water, tilePositionX: WATER_SIZE, duration: 9000, repeat: -1 });
     const shade = this.add.graphics().setDepth(0);
     shade.fillStyle(0x0a1a2a, 0.35).fillEllipse(cx, cy, pw, ph);
     shade.lineStyle(1, 0x9fd3ff, 0.35).strokeEllipse(cx, cy, pw - 2, ph - 2);
