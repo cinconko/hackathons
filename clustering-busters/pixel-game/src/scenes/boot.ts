@@ -219,26 +219,47 @@ export class BootScene extends Phaser.Scene {
     tex('sky', 8, 8, () => { px(0x87c4ff, 0, 0, 8, 8); });
     tex('cloud', 24, 19, () => { g.fillStyle(0xffffff).fillCircle(9, 11, 7).fillCircle(16, 10, 6).fillCircle(12, 6, 5); });
     tex('merchant', 10, 14, () => { px(0x6a3fa0, 1, 0, 8, 3); px(0xf2c79a, 2, 3, 6, 4); px(0x000000, 3, 4); px(0x000000, 6, 4); px(0x8a5fc0, 1, 7, 8, 7); px(GOLD, 4, 9, 2, 2); });
+    // The tavern, in the village house style: 1 px dark outline, three shades per surface, stone chimney.
     tex('bar', 50, 34, () => {
-      const BEAM = 0x3a2414, PLASTER = 0xe6dcc2, THATCH = 0xc49a52, THATCH_DARK = 0x8a6a32;
-      px(0x7a7a84, 37, 0, 5, 7); px(0x9a9aa4, 37, 0, 5, 1); px(0x5a5a64, 39, 2, 1, 1); px(0x5a5a64, 37, 4, 1, 1);
-      for (let i = 0; i < 11; i++) px(THATCH, 11 - i, 2 + i, 28 + i * 2, 1);
-      for (let i = 0; i < 11; i += 2) for (let x = 12 - i; x < 39 + i; x += 3) px(THATCH_DARK, x, 2 + i, 1, 1);
-      px(THATCH_DARK, 0, 12, 50, 1);
-      px(PLASTER, 2, 13, 46, 21);
+      const OUT = 0x3a2a1a, PLASTER_L = 0xf6ecd0, PLASTER_M = 0xe8d8b0, PLASTER_S = 0xc8b48c;
+      const BEAM = 0x3a2414, THATCH_L = 0xe8cc78, THATCH_M = 0xc8a84a, THATCH_S = 0x9a7a30;
+      const STONE_L = 0xc4c0b6, STONE_M = 0x9e9a90, STONE_S = 0x76726a, WOODM = 0x7a5230, WOODS = 0x5a3a1a;
+      // chimney (stone, outlined)
+      px(OUT, 36, 0, 7, 9); px(STONE_L, 37, 1, 5, 1); px(STONE_M, 37, 2, 5, 6); px(STONE_S, 41, 2, 1, 6); px(0x2a2a2a, 38, 1, 2, 1);
+      // thatch roof: a stepped outline with three shades of straw
+      for (let i = 0; i < 11; i++) {
+        const y = 2 + i, x0 = 11 - i, w = 28 + i * 2;
+        px(OUT, x0, y, 1, 1); px(OUT, x0 + w - 1, y, 1, 1);
+        px(THATCH_M, x0 + 1, y, w - 2, 1);
+        px(THATCH_L, x0 + 1, y, Math.max(1, Math.floor((w - 2) / 3)), 1);
+        if (i % 2 === 0) px(THATCH_S, x0 + w - 4, y, 2, 1);
+      }
+      px(OUT, 0, 12, 50, 1);
+      // walls: plaster in three tones inside a dark outline, timber beams
+      px(OUT, 1, 13, 48, 21);
+      px(PLASTER_M, 2, 13, 46, 20);
+      px(PLASTER_L, 2, 13, 46, 1); px(PLASTER_L, 2, 13, 1, 20);
+      px(PLASTER_S, 2, 31, 46, 2);
       px(BEAM, 2, 13, 46, 1); px(BEAM, 2, 22, 46, 1); px(BEAM, 2, 33, 46, 1);
       for (const x of [2, 15, 34, 47]) px(BEAM, x, 13, 1, 21);
       for (let i = 0; i < 10; i++) { px(BEAM, 3 + i, 23 + i, 1, 1); px(BEAM, 14 - i, 23 + i, 1, 1); px(BEAM, 35 + i, 23 + i, 1, 1); px(BEAM, 46 - i, 23 + i, 1, 1); }
+      // windows: warm glass, dark frame, a sill
       for (const wx of [6, 38]) {
-        px(0xffd27a, wx, 15, 6, 6); px(BEAM, wx - 1, 14, 8, 1); px(BEAM, wx - 1, 21, 8, 1);
-        px(0xb8862a, wx + 2, 15, 1, 6); px(0xb8862a, wx, 17, 6, 1); px(0xfff1b8, wx + 1, 16);
+        px(OUT, wx - 1, 14, 8, 8);
+        px(0xffd27a, wx, 15, 6, 6); px(0xfff1b8, wx + 1, 16, 2, 2); px(0xb8862a, wx + 2, 15, 1, 6); px(0xb8862a, wx, 17, 6, 1);
+        px(WOODS, wx - 1, 22, 8, 1);
       }
-      px(0x5a3a22, 19, 21, 12, 13); px(0x5a3a22, 20, 20, 10, 1); px(0x5a3a22, 21, 19, 8, 1);
-      for (const x of [22, 25, 28]) px(0x4a2e1a, x, 20, 1, 14);
-      px(0x2a2a2a, 19, 24, 5, 1); px(0x2a2a2a, 19, 30, 5, 1); px(GOLD, 27, 27);
-      px(BEAM, 32, 15, 6, 1); px(BEAM, 33, 16, 1, 2); px(BEAM, 37, 16, 1, 2);
-      px(0x8a6040, 32, 18, 7, 5); px(0x5a3a22, 32, 18, 7, 1);
-      px(0xeeeeee, 34, 19, 2, 3); px(0xd89a2a, 34, 20, 2, 2); px(0xeeeeee, 36, 20, 1, 1);
+      // door: dark outline, wood planks, iron band, gold handle
+      px(OUT, 18, 19, 14, 15);
+      px(WOODM, 19, 20, 12, 13);
+      px(0x9a7040, 19, 20, 1, 13);
+      for (const x of [22, 25, 28]) px(WOODS, x, 20, 1, 13);
+      px(0x2a2a2a, 19, 24, 12, 1); px(0x2a2a2a, 19, 30, 12, 1);
+      px(0xffcc44, 27, 27);
+      // hanging beer sign: a mug on a bracket
+      px(OUT, 31, 14, 8, 8); px(0x8a6040, 32, 15, 6, 6); px(0x5a3a22, 32, 15, 6, 1);
+      px(0xeeeeee, 34, 16, 2, 3); px(0xd89a2a, 34, 17, 2, 2); px(0xeeeeee, 36, 17, 1, 1);
+      px(BEAM, 31, 13, 8, 1);
     });
     tex('barkeeper', 10, 14, () => { px(0x3a2418, 2, 0, 6, 2); px(0xf2c79a, 2, 2, 6, 4); px(0x000000, 3, 3); px(0x000000, 6, 3); px(0x5a3a2a, 2, 5, 6, 1); px(0x8a3a3a, 1, 6, 8, 8); px(0xeeeeee, 3, 7, 4, 7); });
     const glass = (key: string, h: number, beer: number) => tex(key, 21, h, () => {
