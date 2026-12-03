@@ -5,6 +5,7 @@ import { bounce, dustPuff } from '../fx';
 import * as R from '../game/rules';
 import { Combat, SPELL_SPEED, type CombatTarget } from '../combat';
 import { Foe } from '../foes';
+import { spinFrame, thrownRingKey } from '../shardArt';
 import { addKeys, dress, heroLook, near, setLean, steer, type Keys } from '../player';
 import { handHud, hasWeapon } from '../hand';
 import { hideHandArt, showHandArt } from '../handArt';
@@ -124,6 +125,7 @@ export class PlayScene extends Phaser.Scene {
   private inHitStop = false;
   private drinkNote = '';
   private villageLvl = 1;
+  private sparks: { x: number; y: number; vx: number; vy: number; born: number; life: number }[] = [];
   private wave: R.Wave = 1;
   private foes: Foe[] = [];
   private foeGroup!: Phaser.Physics.Arcade.Group;
@@ -198,6 +200,7 @@ export class PlayScene extends Phaser.Scene {
     this.bobber = [];
     this.devOpenShop = !!data.openShop;
     this.hitStopUntil = 0;
+    this.sparks = [];
     this.inHitStop = false;
 
     this.physics.world.setBounds(PLAY.x + WALL, PLAY.y, PLAY.width - WALL, PLAY.height);
@@ -221,6 +224,7 @@ export class PlayScene extends Phaser.Scene {
     this.pickups = this.physics.add.group();
     this.physics.add.overlap(this.player, this.bullets, (_p, b) => {
       const shot = asSprite(b);
+      this.ringSparks(shot.x, shot.y, 5);
       const dmg = (shot.getData('dmg') as number | undefined) ?? R.BULLET_DMG;
       shot.destroy();
       this.hurtPlayer(dmg);
@@ -380,6 +384,7 @@ export class PlayScene extends Phaser.Scene {
     for (const c of [...this.pickups.getChildren()] as Sprite[]) if (c.getData('kind') === 'ring') { this.addRing(c.getData('rarity') as R.Rarity); c.destroy(); }
     this.bullets.clear(true, true);
     this.combat.clearShots();
+    this.sparks = [];
     this.cameras.main.fadeOut(260, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.wave = (this.wave + 1) as R.Wave;
@@ -455,6 +460,7 @@ export class PlayScene extends Phaser.Scene {
     else if (this.bossFighting()) { this.updateBoss(); this.animateBoss(delta); this.updateFinaleWorld(); this.updateBoomerang(delta); this.updateBrokenRings(); }
     if (!this.bossDead) this.updateEffects();
     this.updateRetailer();
+    this.animateThrownRings();
     this.cleanupProjectiles();
     if (this.bossDead) {
       this.pickups.getChildren().forEach((c) => { if ((c as Sprite).getData('kind') !== 'key') this.physics.moveToObject(c, this.player, 150); });
@@ -724,7 +730,7 @@ export class PlayScene extends Phaser.Scene {
     this.heldBall.setVisible(!!ball);
     const ringUp = t?.kind === 'boomerang';
     const held = ringUp || fin?.kind === 'shatter' ? BIG_RING : t?.kind === 'cracked' ? 'ring_cracked' : 'bullet';
-    this.heldBall.setTexture(held).setRotation(ringUp ? R.quarterTurn(now, 140) : 0);
+    this.heldBall.setTexture(held === 'bullet' ? thrownRingKey(spinFrame(now, 0, 110)) : held).setRotation(ringUp ? R.quarterTurn(now, 140) : 0);
     if (ball) { const at = this.onBoss(ball.at); this.heldBall.setPosition(Math.round(at.x), Math.round(at.y)).setScale(ball.scale); }
     this.animateHands(near);
   }
@@ -912,7 +918,7 @@ export class PlayScene extends Phaser.Scene {
       const t = now - g.start;
       const x = g.x0 + (Math.cos(g.ang) * R.FINALE.ball.speed * t) / 1000;
       const y = g.y0 + (Math.sin(g.ang) * R.FINALE.ball.speed * t) / 1000;
-      g.img.setPosition(Math.round(x), Math.round(y));
+      g.img.setPosition(Math.round(x), Math.round(y)).setTexture(thrownRingKey(spinFrame(now, 0, 90)));
       const hit = Phaser.Math.Distance.Between(x, y, this.player.x, this.player.y) < 12;
       if (hit) this.hurtPlayer(R.FINALE.ball.hitDmg);
       if (hit || t >= g.flightMs) this.burstGiant(x, y);
@@ -1365,6 +1371,12 @@ export class PlayScene extends Phaser.Scene {
   private drawFx() {
     const t = this.tgG.clear();
     const f = this.fxG.clear();
+    this.sparks = this.sparks.filter((s) => this.fightMs - s.born < s.life);
+    for (const s of this.sparks) {
+      const age = this.fightMs - s.born;
+      const k = age / s.life;
+      f.fillStyle(k < 0.4 ? 0xffe08a : 0xd29e40, 1 - k).fillRect(Math.round(s.x + (s.vx * age) / 1000), Math.round(s.y + (s.vy * age) / 1000), 1, 1);
+    }
     const b = this.boss;
     const p = this.player;
     const now = this.fightMs;
@@ -1520,9 +1532,43 @@ export class PlayScene extends Phaser.Scene {
 
   private floatText(x: number, y: number, msg: string, color: string) { showFloat(this, x, y, msg, color); }
 
+  // Thrown rings spin like tossed coins (three drawn frames, each ring at its own phase) and leave a
+  // short trail of gold glints. Shards and cracked rings keep their own looks.
+  private animateThrownRings() {
+    const now = this.fightMs;
+    for (const b of this.bullets.getChildren() as Sprite[]) {
+      if (!b.texture.key.startsWith('bullet')) continue;
+      let phase = b.getData('phase') as number | undefined;
+      if (phase === undefined) { phase = Math.floor(this.rng() * 280); b.setData('phase', phase).setData('trailAt', now); }
+      b.setTexture(thrownRingKey(spinFrame(now, phase)));
+      if (now >= (b.getData('trailAt') as number)) {
+        b.setData('trailAt', now + 45);
+        this.addSpark(b.x + this.rng() * 2 - 1, b.y + this.rng() * 2 - 1, 0, 0, 240);
+      }
+    }
+  }
+
+  /** A clink of gold sparks where a ring hits something. */
+  private ringSparks(x: number, y: number, n: number) {
+    for (let i = 0; i < n; i++) {
+      const a = this.rng() * Math.PI * 2;
+      const sp = 30 + this.rng() * 40;
+      this.addSpark(x, y, Math.cos(a) * sp, Math.sin(a) * sp, 260 + this.rng() * 120);
+    }
+  }
+
+  private addSpark(x: number, y: number, vx: number, vy: number, life: number) {
+    if (this.sparks.length < 240) this.sparks.push({ x, y, vx, vy, born: this.fightMs, life });
+  }
+
   private cleanupProjectiles() {
     const out = (o: Sprite) => o.x < PLAY.x - 2 || o.x > PLAY.x + PLAY.width + 2 || o.y < PLAY.y - 2 || o.y > PLAY.y + PLAY.height + 2;
-    for (const b of [...this.bullets.getChildren()] as Sprite[]) if (out(b)) b.destroy();
+    const L = PLAY.x + WALL, T = PLAY.y, Rt = PLAY.x + PLAY.width, B = PLAY.y + PLAY.height;
+    for (const b of [...this.bullets.getChildren()] as Sprite[]) {
+      if (!out(b)) continue;
+      this.ringSparks(Phaser.Math.Clamp(b.x, L, Rt), Phaser.Math.Clamp(b.y, T, B), 3);
+      b.destroy();
+    }
     this.combat.cleanup();
   }
 
@@ -1532,6 +1578,7 @@ export class PlayScene extends Phaser.Scene {
     this.heldBall.setVisible(false);
     this.endFinale();
     this.dropBoomerang();
+    this.sparks = [];
     const found = [...this.rings];
     updateSave((s) => ({ ...s, wallet: this.wallet, lifetimeRings: R.addRings(s.lifetimeRings, found) }));
 

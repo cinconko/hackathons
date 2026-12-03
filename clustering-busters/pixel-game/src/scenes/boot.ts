@@ -6,7 +6,7 @@ const FIRE_FRAMES: readonly FireFrame[] = ['still', 'left', 'right', 'low'];
 import { CATALOG, RARITY_ORDER, STAGES, type ArmorId, type CatalogId } from '../game/rules';
 import { mediaStatus, ROBES } from '../media';
 import { paintRing, RING_LOOKS, RING_SIZE } from '../ringArt';
-import { crackPoints, shardPixels, THROWN_RING, thrownRingPixels } from '../shardArt';
+import { crackPoints, shardPixels, THROWN_RING, thrownRingKey, thrownRingPixels } from '../shardArt';
 import { pondTile, WATER_SIZE } from '../waterArt';
 import { FOE_FRAMES, foeImage, type FoeLook } from '../foeArt';
 import { loadSave, updateSave } from '../save';
@@ -107,7 +107,9 @@ export class BootScene extends Phaser.Scene {
 
     tex('key', 9, 5, () => { px(GOLD, 0, 0, 4, 5); px(0x000000, 1, 1, 2, 3); px(GOLD, 4, 2, 5, 1); px(GOLD, 6, 3, 1, 2); px(GOLD, 8, 3, 1, 2); px(0xfff1a8, 0, 0); });
     // What Mossback and his gang throw: a small brass ring with a pink gem (was a pink ball).
-    tex('bullet', THROWN_RING[0].length, THROWN_RING.length, () => { for (const p of thrownRingPixels()) px(p.color, p.x, p.y); });
+    for (const f of [0, 1, 2] as const) {
+      tex(thrownRingKey(f), THROWN_RING[0].length, THROWN_RING.length, () => { for (const p of thrownRingPixels(f)) px(p.color, p.x, p.y); });
+    }
     tex('arrow', 8, 3, () => { px(0xd9c08c, 1, 1, 5, 1); px(0xe0e0e0, 6, 0, 2, 3); px(0xff4444, 0, 0, 1, 3); });
     tex('bomb', 6, 6, () => { g.fillStyle(0x222233).fillCircle(3, 3, 3); px(0x666688, 1, 1); px(0xffaa33, 4, 0); });
     tex('blast', 48, 48, () => { g.fillStyle(0xffaa33, 0.9).fillCircle(24, 24, 22); g.fillStyle(0xffffff, 0.8).fillCircle(24, 24, 11); });

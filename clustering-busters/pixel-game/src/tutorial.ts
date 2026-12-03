@@ -3,6 +3,7 @@ import { PLAY, WIDTH } from './config';
 import { isTalk, TUTORIAL_TEXT, tutorialNext, tutorialOver, tutorialStart, type TutorialEvent, type TutorialState } from './game/tutorial';
 import { holdEnterToSkip } from './holdSkip';
 import { sfx } from './media';
+import { spinFrame, thrownRingKey } from './shardArt';
 import { banner, floatText, FONT } from './ui';
 
 export interface TutorialHooks {
@@ -106,7 +107,7 @@ export class Tutorial {
     const dist = (BALL_SPEED * (now - b.flyAt)) / 1000;
     const x = b.x0 + Math.cos(b.ang) * dist;
     const y = b.y0 + Math.sin(b.ang) * dist;
-    b.img.setVisible(true).setPosition(Math.round(x), Math.round(y));
+    b.img.setVisible(true).setPosition(Math.round(x), Math.round(y)).setTexture(thrownRingKey(spinFrame(now)));
     if (Phaser.Math.Distance.Between(x, y, p.x, p.y) < 6) {
       floatText(this.scene, p.x, p.y - 12, 'Ouch! Again.', '#ff8a8a');
       this.endBall(now);

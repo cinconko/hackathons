@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BOOMERANG, BULLET_DMG, CRACKED, finaleMove, forkAngles, SHATTER, stageOneMove, starAngles, STAGES } from '../src/game/rules.ts';
 import { RING_LOOKS, RING_PIXELS } from '../src/ringArt.ts';
-import { crackPoints, shardPixels, THROWN_RING, thrownRingPixels } from '../src/shardArt.ts';
+import { crackPoints, shardPixels, spinFrame, THROWN_RING, THROWN_RING_COLORS, THROWN_RING_FRAMES, thrownRingKey, thrownRingPixels } from '../src/shardArt.ts';
 
 const key = (p: { x: number; y: number }) => `${p.x},${p.y}`;
 
@@ -59,4 +59,22 @@ test('what Mossback throws is a ring, not a ball: hollow, with a gem on top', ()
 test("thrown rings never use a collectible ring's colours, so you can tell them apart", () => {
   const collectible = new Set(Object.values(RING_LOOKS).flatMap((look) => Object.values(look)));
   for (const p of thrownRingPixels()) assert.ok(!collectible.has(p.color), `#${p.color.toString(16)} is a pickup colour`);
+});
+
+test('a thrown ring spins like a coin: face on, turned, edge on, turned, again', () => {
+  assert.deepEqual([0, 70, 140, 210, 280, 350].map((ms) => spinFrame(ms)), [0, 1, 2, 1, 0, 1]);
+  assert.equal(spinFrame(0, 140), 2, 'each ring can start at its own phase');
+  assert.equal(thrownRingKey(0), 'bullet', 'face on is the texture the rest of the game knows');
+});
+
+test('the spin frames: one size, narrower as it turns, the gem always on top, the same colours', () => {
+  const widths = THROWN_RING_FRAMES.map((f) => {
+    assert.equal(f.length, THROWN_RING.length);
+    for (const row of f) assert.equal(row.length, THROWN_RING[0].length);
+    assert.equal(f[0][2], 'k', 'the gem stays on top');
+    const cols = new Set(f.slice(1).flatMap((row) => Array.from(row).flatMap((c, x) => (c === '.' ? [] : [x]))));
+    return cols.size;
+  });
+  assert.deepEqual(widths, [5, 3, 1]);
+  for (const frame of [0, 1, 2] as const) for (const p of thrownRingPixels(frame)) assert.ok(Object.values(THROWN_RING_COLORS).includes(p.color));
 });
