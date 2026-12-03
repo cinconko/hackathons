@@ -4,7 +4,7 @@
 //
 // Off Vercel (itch.io, `npm run dev`) there is no /api: every call fails quietly and the board
 // says it is offline. A win never waits on the network.
-import { cleanNick, type Score } from './game/leaderboard';
+import { cleanNick, type Boards } from './game/leaderboard';
 
 const NICK_KEY = 'pixel-game:nick';
 const API = '/api/scores';
@@ -18,7 +18,8 @@ export function saveNick(nick: string): void {
   try { localStorage.setItem(NICK_KEY, nick); } catch { /* private mode: asked again next time */ }
 }
 
-export interface Board { top: Score[]; total: number; rank?: number }
+/** Both boards (fastest as top/total, first clears as first), with your places after a win. */
+export type Board = Boards;
 
 async function call(init?: RequestInit): Promise<Board | null> {
   const ctl = new AbortController();
@@ -27,7 +28,8 @@ async function call(init?: RequestInit): Promise<Board | null> {
     const res = await fetch(API, { ...init, signal: ctl.signal, headers: { 'Content-Type': 'application/json' } });
     if (!res.ok) return null;
     const body = (await res.json()) as Board;
-    return Array.isArray(body?.top) ? body : null;
+    if (!Array.isArray(body?.top)) return null;
+    return { ...body, first: Array.isArray(body.first?.top) ? body.first : { top: [], total: 0 } };   // an older server sends no first-clear board
   } catch {
     return null;   // offline, no /api here, or too slow
   } finally {

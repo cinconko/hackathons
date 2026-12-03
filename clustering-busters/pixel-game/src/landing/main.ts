@@ -86,7 +86,7 @@ form.addEventListener('submit', (e) => {
 });
 
 // ---- the leaderboard: the full list further down (#board) and a live top 5 beside the game
-// (#board-top). Both come from one fetch, refreshed every 20 s while the tab is visible, so a win
+// (#board-top), and beside the full list each hero's first win (#board-first). All come from one fetch, refreshed every 20 s while the tab is visible, so a win
 // shows up without a reload. Your own row is highlighted; under the top 5, your best time on this
 // browser and how many heroes are on the board. Rows slide in only the first time. ----
 function boardRows(list: HTMLElement, top: { nick: string; timeMs: number }[], me: string | null, animate: boolean) {
@@ -102,15 +102,17 @@ function boardRows(list: HTMLElement, top: { nick: string; timeMs: number }[], m
 let boardShown = false;
 async function showBoard() {
   const full = document.getElementById('board');
+  const firsts = document.getElementById('board-first');
   const mini = document.getElementById('board-top');
   const foot = document.getElementById('board-me');
   const b = await fetchBoard();
   const me = loadNick();
-  const say = (msg: string) => { for (const l of [full, mini]) l?.replaceChildren(el('li', 'muted', msg)); };
+  const say = (msg: string) => { for (const l of [full, firsts, mini]) l?.replaceChildren(el('li', 'muted', msg)); };
   if (!b) say('The leaderboard is offline right now.');
   else if (!b.top.length) say('Nobody yet. Be the first!');
   else {
     if (full) boardRows(full, b.top, me, !boardShown);
+    if (firsts) b.first.top.length ? boardRows(firsts, b.first.top, me, !boardShown) : firsts.replaceChildren(el('li', 'muted', 'Nobody yet. Be the first!'));
     if (mini) boardRows(mini, b.top.slice(0, 5), me, false);
   }
   if (foot) {
