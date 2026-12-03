@@ -46,7 +46,19 @@ for c in DarkBlue Gray Green Orange Red Special; do
   make "Merchant/Blanket/March_Blanket_$c.png" "rug_$k"          249x168 cut
 done
 
-for m in copper bronze iron steel magnetite; do make "Armor/$m.png" "hero_$m" 12x16 cut; done
+# Armor you can see on the hero (front view). Hand-drawn at game size in art/Armor/Hero: 9x16, the farmer's footprint.
+for m in copper bronze iron steel magnetite; do make "Armor/Hero/$m.png" "hero_$m" 9x16 cut; done
+# Weapons in hand (the game turns them toward the aim). Sources in art/Weapons, shrunk to held size.
+make Weapons/dagger.png      dagger      4x8   cut
+make Weapons/sword.png       sword       5x14  cut
+make Weapons/axe.png         axe         5x14  cut
+make Weapons/mace.png        mace        6x14  cut
+make Weapons/warhammer.png   warhammer   8x16  cut
+make Weapons/spear.png       spear       23x3  cut
+make Weapons/slingshot.png   slingshot   7x7   cut
+make Weapons/bow.png         bow         5x16  cut
+make Weapons/crossbow.png    crossbow    12x14 cut
+make Weapons/handcannon.png  handcannon  10x3  cut
 make Hero/farmer.png             player          9x16 cut
 make Hero/leather.png            hero_leather    9x16 cut
 make villagers/villager_a.png   villager_a     9x16 cut
