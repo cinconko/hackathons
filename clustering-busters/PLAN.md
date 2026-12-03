@@ -33,12 +33,14 @@ Lose -> bounced home (Grandpa greets you the first time)
 | Bar | One drink for the next fight: Ale (+20 max hp, 25), Mead (+15 % damage, 40), Cider (+10 % speed, 30) |
 | Well, Tobi | Fall in the well: 35 % chance of a ring (once per visit). Tobi gives you a ring once |
 | Rings = the only money | Classic 5, rare 25, super rare 100 (70 / 25 / 5 % of drops). A new game starts with 100 |
-| Weapons chart | 5 ranged (sling to hand cannon), 6 melee (dagger to spear), 8 specials (keys 1-8), 7 armors (-5 % to -75 % damage). Buy once, equip in the gear window |
+| Weapons chart | 5 ranged (sling to hand cannon), 6 melee (dagger to spear), 8 specials (keys 1-8), 6 armors (-5 % to -75 % damage). Buy once, equip in the gear window |
 | Fight | Mouse aims; click/Space attacks; Q switches fists / melee / ranged; 1-8 specials. Crosshair red = would hit; the weapon sits in the hero's hand and sweeps / jabs / recoils |
 | Mossback | 600 HP, 3 stages: a ring of balls (red circle warning), aimed throws (red lines), spirals, charges and a finale (giant ball, slam rain). Every attack is warned first |
 | Fisherman | At the pond every 30 s for 10 s: 3 of 4 supplies (potion, big potion, whetstone, boots) laid on a net, same tags and book as the merchant. The fight pauses while you shop |
 | Treasury | A stone vault: the door bursts open, chests on a dais, rings arc out, a big tally |
-| Hero | The team's farmer (9x16), knights for copper / bronze / iron / steel / magnetite (12x16); the walk lifts only the feet. Chainmail has no art yet |
+| Hero | The team's farmer (9x16), knights for copper / bronze / iron / steel / magnetite (12x16); the walk lifts only the feet |
+| Achievements | Seven trophies with a pop-up; the book (L, in the village and the menu) lists them and how to get each; a trophy card sits beside the game on the page. A new game clears them |
+| Music | The team's three chiptune tracks, streamed; nothing downloads before the first click or key |
 | Leaderboard | Fastest treasury recovered, by nickname. Only real runs count (a signed run ticket per fight). Top 10 in the game, top 5 live on the page |
 | Screen | 320x180 pixel grid in whole-number zoom, pixel frame; F or the button for fullscreen; M mutes |
 
@@ -78,10 +80,9 @@ Deploying and the team's working rules: see [`NOTES.md`](NOTES.md).
 
 ## Next
 
+- [ ] The leaderboard is offline: the free Supabase project paused after a quiet week; restore it in the Supabase dashboard (store `ringfall-leaderboard`)
 - [ ] A real score from a full live run (end-to-end check of the run ticket)
-- [ ] Chainmail art for the hero
 - [ ] Known small bugs: the crosshair draws over Brann's box; two pickups stack their floating texts
-- [ ] Use the team's uploaded chiptune tracks (on `main` under `public/media/`, not wired yet)
 - [ ] Play-test and balance (boss HP, ring drops, prices)
 - [ ] Optional: Vercel project Root Directory = `clustering-busters/pixel-game`, so GitHub pushes build previews instead of failing
 - [ ] Submit the sitemap in Google Search Console (needs site verification)
