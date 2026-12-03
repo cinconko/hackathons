@@ -93,6 +93,8 @@ make Bar/full_beer.png           mug             8x9   cut
 # tile = plain resize: no trim, so a sprite keeps its own empty columns.
 make foes/foe_hound_0.png   foe_hound_0    18x12 tile
 make foes/foe_hound_1.png   foe_hound_1    18x12 tile
+make foes/foe_hound_2.png   foe_hound_2    18x12 tile
+make foes/foe_hound_3.png   foe_hound_3    18x12 tile
 make foes/foe_brute_0.png   foe_brute_0    17x16 tile
 make foes/foe_brute_1.png   foe_brute_1    17x16 tile
 make foes/foe_slinger_0.png foe_slinger_0  13x16 tile
