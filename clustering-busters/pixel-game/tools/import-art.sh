@@ -61,11 +61,11 @@ make Weapons/crossbow.png    crossbow    12x14 cut
 make Weapons/handcannon.png  handcannon  10x3  cut
 make Hero/farmer.png             player          9x16 cut
 make Hero/leather.png            hero_leather    9x16 cut
-make villagers/villager_a.png   villager_a     9x16 cut
-make villagers/villager_b.png   villager_b     9x16 cut
-make villagers/elder.png        elder           9x16 cut
-make villagers/grandpa.png      grandpa         9x16 cut
-make villagers/kid.png          kid             7x12 cut
+make villagers/villager_a.png   villager_a     9x16 tile
+make villagers/villager_b.png   villager_b     9x16 tile
+make villagers/elder.png        elder           9x16 tile
+make villagers/grandpa.png      grandpa         9x16 tile
+make villagers/kid.png          kid             7x12 tile
 make villagers/fisher.png       fisher          14x16 tile
 make villagers/barkeeper_0.png  barkeeper_0     15x16 tile
 make villagers/barkeeper_1.png  barkeeper_1     15x16 tile
