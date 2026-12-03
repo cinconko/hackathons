@@ -18,14 +18,18 @@ export const DOOR = { x: PLAY.x + 96, y: PLAY.y + 98 };    // the treasury door 
 const TYPE_MS = 28;
 
 /** One line of a shot. `who` is the subclass's own id for the speaker (onLine gets it back). */
-/** `voice`: a recorded line (public/media/audio/sfx/<voice>.mp3), played as the text types; none = silent. */
-export interface CutsceneLine { text: string; who?: string; name?: string; color?: string; voice?: string }
+/**
+ * `voice`: a recorded line (public/media/audio/sfx/<voice>.mp3), played as the text types; none = silent.
+ * Several recordings play at once (a crowd saying the line together).
+ */
+export type Voice = string | readonly string[];
+export interface CutsceneLine { text: string; who?: string; name?: string; color?: string; voice?: Voice }
 
 /**
  * One shot: its picture (build) and its words (one caption, or lines). Anything build starts later
  * (a timer's sprites) goes into the array it returned, so the next shot can clear it away.
  */
-export interface Shot { caption?: string; voice?: string; lines?: CutsceneLine[]; build: (s: CutsceneScene) => Phaser.GameObjects.GameObject[] }
+export interface Shot { caption?: string; voice?: Voice; lines?: CutsceneLine[]; build: (s: CutsceneScene) => Phaser.GameObjects.GameObject[] }
 
 /** How a cutscene ends: the title card, and where the game goes next. */
 export interface CutsceneEnd { title: string; size: 16 | 32; sub: string; lines?: string[]; next: string; data?: object }
@@ -43,7 +47,7 @@ export abstract class CutsceneScene extends Phaser.Scene {
   private caption!: Phaser.GameObjects.Text;
   private typing: Phaser.Time.TimerEvent | null = null;
   private fullText = '';
-  private voice: Phaser.Sound.BaseSound | null = null;
+  private voices: Phaser.Sound.BaseSound[] = [];
   private busy = false;
   private ending = false;
   private bars!: { top: Phaser.GameObjects.Rectangle; bottom: Phaser.GameObjects.Rectangle; hint: Phaser.GameObjects.Text };
@@ -172,14 +176,16 @@ export abstract class CutsceneScene extends Phaser.Scene {
   }
 
   /** Stops the line being spoken and starts this one (if its recording exists). */
-  private speak(voice?: string) {
-    this.voice?.stop();
-    this.voice?.destroy();
-    this.voice = null;
-    const k = `sfx_${voice}`;
-    if (!voice || !this.cache.audio.exists(k)) return;
-    this.voice = this.sound.add(k, { volume: 1 });
-    this.voice.play();
+  private speak(voice?: Voice) {
+    for (const v of this.voices) { v.stop(); v.destroy(); }
+    this.voices = [];
+    const keys = (voice === undefined ? [] : typeof voice === 'string' ? [voice] : voice).map((k) => `sfx_${k}`).filter((k) => this.cache.audio.exists(k));
+    const volume = keys.length > 1 ? 0.8 : 1;                // a crowd: a little softer each, so together they are not too loud
+    for (const k of keys) {
+      const v = this.sound.add(k, { volume });
+      v.play();
+      this.voices.push(v);
+    }
   }
 
   private next() {
