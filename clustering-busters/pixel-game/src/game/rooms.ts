@@ -24,7 +24,7 @@ const p = (kind: PropKind, ...spots: [number, number][]): Prop[] => spots.map(([
 export const ROOMS: Readonly<Record<Wave, RoomLook>> = {
   1: {
     name: 'THE KENNELS',
-    floor: 0x3a2c1e, specks: [0x4a3826, 0x2e2318],
+    floor: 0x5a4430, specks: [0x684f38, 0x4c3a28],
     wall: [0x5a3a1a, 0x4a2e14, 0x7a5530],
     cloth: 0x6e3330,
     exit: true,
