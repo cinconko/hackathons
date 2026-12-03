@@ -8,11 +8,16 @@ Production: **https://ringfall-gold.vercel.app** (public; the old password gate 
 
 1. Commit only your own files, by path. Never `git add -A`: other people's unfinished work sits in the same folder.
 2. Tell the team **"deploying <sha>"**. Wait if someone else is deploying.
-3. Check the commit sits on top of what is live (`git merge-base --is-ancestor <live> <sha>`), so nothing rolls back.
-4. Deploy from a clean copy of the commit, never from the working folder (it holds `.env.local` with the Supabase secrets, and other people's half-done files):
+3. Find the commit that is live, then check yours sits on top of it (`git merge-base --is-ancestor <live> <sha>`), so nothing rolls back. Every deploy is tagged with its commit (step 4):
+   ```bash
+   npx vercel inspect ringfall-gold.vercel.app          # the live deployment's URL
+   npx vercel ls ringfall --prod --meta sha=<sha>        # the deployment tagged <sha>; same URL = that commit is live
+   ```
+   `vercel inspect` does not show the tag. A deploy without one can only be told apart by its files: compare one the commits changed, `curl -s https://ringfall-gold.vercel.app/media/sprites/<key>.png | md5` against `git show <sha>:clustering-busters/pixel-game/public/media/sprites/<key>.png | md5`.
+4. Deploy from a clean copy of the commit, tagged with its sha, never from the working folder (it holds `.env.local` with the Supabase secrets, and other people's half-done files):
    ```bash
    D=$(mktemp -d); git archive <sha> | tar -x -C "$D"; cp -R .vercel "$D/"
-   (cd "$D" && npx vercel@latest deploy --prod --yes)
+   (cd "$D" && npx vercel@latest deploy --prod --yes --meta sha=<sha>)
    ```
 5. Check: `npx vercel inspect ringfall-gold.vercel.app` points at **your** deployment (the last deploy to finish wins; two at once once rolled production back), `/` and `/api/scores` answer 200.
 6. Tell the others it is live.
