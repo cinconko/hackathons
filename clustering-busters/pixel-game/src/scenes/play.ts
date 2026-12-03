@@ -1059,7 +1059,7 @@ export class PlayScene extends Phaser.Scene {
   private bullet(x: number, y: number, angle: number, speed: number) {
     const b = asSprite(this.bullets.create(x, y, 'bullet'));
     b.setDepth(8);
-    (b.body as Body).setCircle(2).setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
+    (b.body as Body).setCircle(2, 0.5, 0.5).setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
   }
 
   private damageBoss(dmg: number, opts: { hitStop?: boolean; drops?: boolean; color?: string } = {}) {
@@ -1439,7 +1439,7 @@ export class PlayScene extends Phaser.Scene {
       const left = d.at - now;
       if (left > R.FINALE.slam.rainWarnMs) continue;
       t.lineStyle(1, 0xff3a3a, 0.4 + pulse).lineBetween(d.x - 3, d.y - 3, d.x + 3, d.y + 3).lineBetween(d.x - 3, d.y + 3, d.x + 3, d.y - 3);
-      if (left < 260) f.fillStyle(0xff4f7a).fillCircle(d.x, d.y - (40 * left) / 260, 2);
+      if (left < 260) { const ry = Math.round(d.y - (40 * left) / 260); f.lineStyle(1, 0xd29e40).strokeCircle(d.x, ry, 2); f.fillStyle(0xff4f7a).fillRect(d.x, ry - 3, 1, 1); }
     }
     for (const foe of this.foes) { foe.drawWarning(t, pulse); foe.drawStatus(f); }
     if (this.bossDead) return;

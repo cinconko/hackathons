@@ -30,3 +30,27 @@ export function shardPixels(side: ShardSide): RingPixel[] {
 export function crackPoints(): { x: number; y: number }[] {
   return [{ x: MID, y: BAND_TOP }, { x: MID, y: RING_PIXELS.length - 1 }];
 }
+
+// Mossback's thrown rings: what he and his gang throw instead of plain balls. Small (5x5) and in his
+// dark brass with a pink gem, so they never pass for the bright silver and gold rings you collect.
+export const THROWN_RING = [
+  '..k..',
+  '.LGG.',
+  'L...g',
+  'G...g',
+  '.ggg.',
+] as const;
+
+export const THROWN_RING_COLORS: Readonly<Record<string, number>> = {
+  k: 0xff4f7a, // the old ball's pink, now the gem: still means "dodge this"
+  L: 0xf0c870, // lit edge (upper left)
+  G: 0xd29e40, // brass
+  g: 0x9b6626, // shaded brass
+};
+
+/** The thrown ring as pixels to paint. */
+export function thrownRingPixels(): { x: number; y: number; color: number }[] {
+  const out: { x: number; y: number; color: number }[] = [];
+  THROWN_RING.forEach((row, y) => Array.from(row).forEach((c, x) => { if (c !== '.') out.push({ x, y, color: THROWN_RING_COLORS[c] }); }));
+  return out;
+}
