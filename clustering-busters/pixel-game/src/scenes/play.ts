@@ -259,7 +259,7 @@ export class PlayScene extends Phaser.Scene {
     this.walletUi = walletHud(this, PLAY.x + PLAY.width - 128, PLAY.y + PLAY.height - 9);
     this.walletUi.update(this.wallet);
     const luckPct = Math.round((R.ringLuck(this.villageLvl) - 1) * 100);
-    if (luckPct) this.add.text(PLAY.x + PLAY.width - 4, PLAY.y + PLAY.height - 19, `village bonus +${luckPct}% rings`, { ...FONT, color: '#c8e8b8' }).setOrigin(1, 0).setDepth(950);
+    if (luckPct) this.add.text(PLAY.x + PLAY.width - 3, PLAY.y + 11, `village +${luckPct}% rings`, { ...FONT, color: '#c8e8b8' }).setOrigin(1, 0).setDepth(950);
 
     drawFrame(this);
     playMusic(this, 'arena');

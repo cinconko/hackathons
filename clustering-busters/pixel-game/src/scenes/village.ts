@@ -74,7 +74,7 @@ const PARTS: readonly Part[] = [
   { lvl: 3, until: 5, key: 'house', x: 34, y: 40, solid: [26, 14, 5] },
   { lvl: 3, key: 'bar', x: 222, y: 38, solid: [46, 16, 4] },
   { lvl: 3, key: 'mug', x: 252, y: 30, depth: 8, swing: true },
-  { lvl: 3, key: 'barkeeper_0', anim: 'barkeeper', x: 241, y: 58, depth: 6 },
+  { lvl: 3, key: 'barkeeper_0', anim: 'barkeeper', x: 211, y: 58, depth: 6 },
   { lvl: 3, until: 4, key: 'stall', x: 120, y: 50, depth: 7, solid: [40, 8, 6] },
   { lvl: 3, until: 4, key: 'merchant_0', anim: 'merchant', x: 91, y: 52, depth: 6 },
   { lvl: 4, until: 5, key: 'shop_booth', x: 120, y: 50, depth: 7, solid: [44, 8, 6] },
@@ -207,10 +207,10 @@ export class VillageScene extends Phaser.Scene {
     const solids = this.drawVillage();
     this.solids = solids;
 
-    this.add.text(STALL.x, STALL.y - 20, 'RING MERCHANT', { ...FONT, color: '#ffcc44' }).setOrigin(0.5).setDepth(8);
-    this.add.text(BAR.x, BAR.y - 10, 'TAVERN', { ...FONT, color: '#ffd27a' }).setOrigin(0.5).setDepth(8);
+    this.sign(STALL.x, STALL.y - 20, 'RING MERCHANT', '#ffcc44');
+    this.sign(BAR.x, BAR.y - 10, 'TAVERN', '#ffd27a');
     this.cat = placeCatapult(this, CATAPULT.x, CATAPULT.y, ARM_REST, CAT_SCALE);
-    this.add.text(PLAY.x + PLAY.width - 52, CATAPULT.y - 22, "TO MOSSBACK'S LAIR", { ...FONT, color: '#ff8888' }).setOrigin(0.5).setDepth(8);
+    this.sign(PLAY.x + PLAY.width - 2, CATAPULT.y - 14, "TO MOSSBACK'S\nLAIR", '#ff8888').setOrigin(1, 0.5);
     this.addPeople();
 
     const start = data.inYard ? { x: YARD.x + 20, y: YARD.y + 18 } : { x: PLAY.x + 44, y: PLAY.y + 112 };
@@ -226,7 +226,7 @@ export class VillageScene extends Phaser.Scene {
     this.prompt = this.add.text(0, 0, '', { ...FONT, color: '#ffcc44' }).setOrigin(0.5).setDepth(950);
     this.wallet = walletHud(this, PLAY.x + 4, PLAY.y + 4);
     this.wallet.update(loadSave().wallet);
-    this.hint = this.add.text(PLAY.x + PLAY.width - 4, PLAY.y + PLAY.height - 10, 'WASD move   E use   L book', { ...FONT, color: '#2f5a2a' }).setOrigin(1, 0).setDepth(950);
+    this.hint = this.add.text(PLAY.x + PLAY.width - 4, PLAY.y + PLAY.height - 10, 'WASD move   E use   L book', { ...FONT, color: '#b8d8a8', backgroundColor: '#000000aa', padding: { x: 2, y: 0 } }).setOrigin(1, 0).setDepth(950);
     this.hand = handHud(this, PLAY.x + 4, PLAY.y + PLAY.height - 20);
     this.refreshHand();
     if (hasWeapon(loadout(save.inventory).weapons) && !save.handRevealed) this.revealHand = true;
@@ -305,6 +305,11 @@ export class VillageScene extends Phaser.Scene {
     }
   }
 
+
+  // Place names as wooden signboards above the scenery, so roofs, bunting and villagers never hide them.
+  private sign(x: number, y: number, text: string, color: string) {
+    return this.add.text(x, y, text, { ...FONT, color, align: 'center', backgroundColor: '#3a2a1ae6', padding: { x: 2, y: 1 } }).setOrigin(0.5).setDepth(900);
+  }
   private openPanel(mode: Panel) {
     (this.player.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
     this.mode = mode;
