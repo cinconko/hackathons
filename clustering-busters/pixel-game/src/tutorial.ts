@@ -3,6 +3,7 @@ import { PLAY, WIDTH } from './config';
 import { isTalk, TUTORIAL_TEXT, tutorialNext, tutorialOver, tutorialStart, type TutorialEvent, type TutorialState } from './game/tutorial';
 import { holdEnterToSkip } from './holdSkip';
 import { sfx } from './media';
+import { sayLine, stopVoice } from './voice';
 import { spinFrame, thrownRingKey } from './shardArt';
 import { banner, floatText, FONT } from './ui';
 
@@ -166,6 +167,7 @@ export class Tutorial {
       this.scene.add.text(x + w - 4, y + h - 10, offer ? '' : 'Enter', { ...FONT, color: '#666666' }).setOrigin(1, 0),
     ]);
     this.talk = c;
+    sayLine(this.scene, lines[this.talkLine]);
   }
 
   private onEnter() {
@@ -189,6 +191,7 @@ export class Tutorial {
     this.fx.destroy();
     this.talk?.destroy();
     this.talk = null;
+    stopVoice();
     this.ball?.img.destroy();
     this.ball = null;
   }

@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "itch": "npm run build && rm -rf itch-build pixel-game-itch.zip && cp -R dist itch-build && mv itch-build/itch.html itch-build/index.html && rm -f itch-build/robots.txt itch-build/sitemap.xml itch-build/site.webmanifest itch-build/og-image.png && cd itch-build && zip -qr ../pixel-game-itch.zip . && cd .. && rm -rf itch-build && echo 'pixel-game-itch.zip ready for itch.io upload'",
     "test": "node --test 'test/*.test.ts'",
-    "art": "tools/import-art.sh"
+    "art": "tools/import-art.sh",
+    "voices": "node tools/voice.mjs"
   },
   "dependencies": {
     "@vercel/functions": "^3.11.3",
