@@ -25,7 +25,7 @@ export const INTRO_SCRIPT: readonly (readonly Line[])[] = [
     { who: 'mira', text: 'Then it falls to you. Bring our rings home.', voice: 'voice_mira_2' },
   ],
   [
-    { who: 'brann', text: 'Easy, recruit. Mossback would flatten you as you are.' },
-    { who: 'brann', text: 'Training yard. Now.' },
+    { who: 'brann', text: 'Easy, recruit. Mossback would flatten you as you are.', voice: 'voice_brann_1' },
+    { who: 'brann', text: 'Training yard. Now.', voice: 'voice_brann_2' },
   ],
 ];
