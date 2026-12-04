@@ -41,7 +41,7 @@ export function oddsGroups(): OddsGroup[] {
       ],
     },
     {
-      id: 'fisher', title: 'The fisherman',
+      id: 'fisher', title: 'The merchant',
       blurb: `He sets up at his table every ${R.RETAILER_EVERY_MS / 1000} s of the fight and stays ${R.RETAILER_STAYS_MS / 1000} s, with ${R.STOCK_SIZE} of his ${supplies.length} supplies.`,
       rows: supplies.map((id) => ({ sprite: `supply_${id}`, label: `${R.SUPPLIES[id].name}: ${R.SUPPLIES[id].desc}`, short: R.SUPPLIES[id].name, chance: R.STOCK_SIZE / supplies.length, note: `${R.SUPPLIES[id].price} rings` })),
     },
