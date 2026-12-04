@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { FIELD_H, FIELD_W, grassField } from '../game/grassField';
 import { makeVillageArt } from '../villageArt';
 import { fireFrame, FLICKER, type FireFrame } from '../fireFrames';
 
@@ -217,6 +218,7 @@ export class BootScene extends Phaser.Scene {
     bush('bush_mid', 23, 10, false);
     bush('bush_mid_berry', 23, 10, true);
     tex('grass', 8, 8, () => { px(0x4f8a3a, 0, 0, 8, 8); px(0x5c9a44, 1, 2); px(0x5c9a44, 5, 5); px(0x3f7a30, 6, 1); });
+    this.grassArt();
     tex('path_dirt', 8, 8, () => { px(0xc8a86a, 0, 0, 8, 8); px(0xb8985a, 1, 2, 2, 1); px(0xb8985a, 5, 6, 2, 1); px(0xd8bc80, 4, 3); });
     tex('path_cobble', 8, 8, () => { px(0x3a3a3a, 0, 0, 8, 8); px(0x8a8a8a, 0, 0, 3, 3); px(0x7a7a7a, 4, 0, 4, 3); px(0x7a7a7a, 0, 4, 4, 4); px(0x8a8a8a, 5, 4, 3, 4); });
     tex('path_brick', 8, 8, () => { px(0x4a4a55, 0, 0, 8, 8); px(0x8a8a99, 0, 0, 7, 3); px(0x8a8a99, 0, 4, 3, 3); px(0x8a8a99, 4, 4, 4, 3); });
@@ -607,6 +609,18 @@ export class BootScene extends Phaser.Scene {
     }
     this.addPixels('boss_flash', mix(0xffffff, 1));
     this.addPixels('boss_nokey', mix(0xff2a2a, 0.38));
+  }
+
+  /** The grass tile becomes one big field with no visible repeat (src/game/grassField.ts). */
+  private grassArt() {
+    const { w, h, data } = this.pixels('grass');
+    const field = new ImageData(grassField(data.data, w, h), FIELD_W, FIELD_H);
+    this.textures.remove('grass');
+    const c = document.createElement('canvas');
+    c.width = FIELD_W;
+    c.height = FIELD_H;
+    c.getContext('2d')!.putImageData(field, 0, 0);
+    this.textures.addCanvas('grass', c);
   }
 
   private campfireArt() {
