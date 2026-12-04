@@ -15,7 +15,7 @@ Web page: your name on the leaderboard -> PLAY (the game sits in the page)
 Menu -> opening cutscene (6 shots, dialogue; first start only, skippable)
      -> Sergeant Brann's training (walk in, hit the dummy, dodge; skippable, once)
 Village: merchant, bar, well, training yard, catapult
-Catapult -> fly -> the kennels (2 hounds) -> east gate -> the guardroom (his gang of 3) -> east gate -> Mossback's lair (3 stages); the fisherman every 30 s
+Catapult -> fly -> the kennels (2 hounds) -> east gate -> the guardroom (his gang of 3) -> east gate -> Mossback's lair (3 stages); the merchant every 30 s
 Key drops -> hidden door -> treasury (3 chests) -> results
      -> first win: the ending cutscene ("THE END")
      -> leaderboard (your place) -> village
@@ -38,7 +38,7 @@ Lose -> bounced home (Grandpa greets you the first time)
 | Rooms | One per wave: **the Kennels** (dirt, straw, bones, kennel huts), **the Guardroom** (floorboards, rug, barrels, table, torches), **Mossback's Lair** (moss, rocks, pink mushrooms). Clearing a wave opens a gate in the east wall; walking through fades to the next room (rings on the floor come along). Each room has the fisherman's table. The hounds come out of the two kennel huts. Layouts in `src/game/rooms.ts` (tested: props keep the HUD, gates and pond free), drawn by `src/roomArt.ts` |
 | Waves | Wave 1: two **hounds** (lunge along a red line, then back off). Wave 2: his **gang**, two brutes (ground smash, red circle) and a slinger (keeps away, throws along a red line). Wave 3: Mossback drops in. Minions wear his colours (drawn in `src/foeArt.ts`), drop a ring each (a second one with the village bonus); specials work on them too |
 | Mossback | 600 HP, 3 stages: a circle of thrown rings (red circle warning) and every third time a **cracked ring** (red line that forks where it snaps; the two halves fly off either side, 8 each), aimed throws (red lines) and every fourth time a giant ring boomerang (flies out along a red line, hangs, flies back to him; hits once for 10, weaker than any stage 3 move), spirals, charges and a finale (giant ball, slam rain, **ring shatter**: he crushes a ring overhead and 8 shards burst out along red rays, 12 each). Every attack is warned first |
-| Fisherman | At his table (bottom middle of every room; the cloth changes per room) every 30 s for 10 s; his wares lie on it while he is there: 3 of 4 supplies (potion, big potion, whetstone, boots) laid on a net, same tags and book as the merchant. The fight pauses while you shop |
+| Merchant (in the fight) | At his table (bottom middle of every room; the cloth changes per room) every 30 s for 10 s; his wares lie on it while he is there: 3 of 4 supplies (potion, big potion, whetstone, boots) laid on a net, same tags and book as the merchant. The fight pauses while you shop |
 | Treasury | A stone vault: the door bursts open, chests on a dais, rings arc out, a big tally |
 | Hero | The team's farmer (9x16), knights for copper / bronze / iron / steel / magnetite (12x16); the walk lifts only the feet |
 | Achievements | Seven trophies with a pop-up; the book (L, in the village and the menu) lists them and how to get each; a trophy card sits beside the game on the page. A new game clears them |
