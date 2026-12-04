@@ -313,6 +313,9 @@ footer .logo { color: var(--ink); }
 .board-card .time { color: var(--gold); font-variant-numeric: tabular-nums; }
 .board-card li.me { background: var(--gold); color: var(--ink); margin: 0 -8px; padding: 7px 8px; }
 .board-card li.me .rank, .board-card li.me .time { color: var(--ink); }
+.board-sub { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 0 2px; padding-bottom: 6px; border-bottom: 2px solid var(--edge); font: 11px/1 var(--pixel); text-transform: uppercase; letter-spacing: 1px; color: var(--text); }
+.board-card h3 + .board-sub { margin-top: 4px; }
+.board-sub small { font-size: 9px; color: var(--muted); }
 .board-me { margin: 8px 0 0; font: 10px/1.4 var(--pixel); text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
 .ach-card { background: var(--panel); border: 2px solid var(--edge); box-shadow: 6px 6px 0 #000; padding: 14px 16px 12px; color: var(--text); }
 .ach-card h3 { display: flex; justify-content: space-between; align-items: baseline; font: 400 22px/1.1 var(--title); color: var(--gold); margin-bottom: 8px; }
