@@ -350,7 +350,7 @@ export class VillageScene extends Phaser.Scene {
     this.sel = 0;
     this.note = '';
     this.bookShown = -1;
-    this.dealCards = mode === 'cards' && !new URLSearchParams(window.location.search).has('nodeal');
+    this.dealCards = (mode === 'cards' || mode === 'bar') && !new URLSearchParams(window.location.search).has('nodeal');
     this.render();
   }
 
@@ -462,6 +462,7 @@ export class VillageScene extends Phaser.Scene {
         this.wallet.update(paid);
         this.spentChanged(after.spent, after.villageSeen);
         this.pour = true;
+        this.popCard = this.sel;
         this.note = s.drink ? `${d.name} instead of ${DRINKS[s.drink].name}. Drunk at the next fight.` : `${d.name}: you drink it when the fight starts.`;
       }
     }
@@ -678,18 +679,51 @@ export class VillageScene extends Phaser.Scene {
     menu.fillStyle(0xe9d9ae).fillRect(mx0, my0, mw, mh);
     menu.fillStyle(0xd8c490).fillRect(mx0, my0, mw, 2).fillRect(mx0, my0 + mh - 2, mw, 2);
     c.add(menu);
+    // The same life as the merchant's wares: the drinks are served one by one when you sit down, the picked
+    // mug bobs with a sparkle, the one in hand glows, and a bought one pops.
     DRINK_ORDER.forEach((id, i) => {
       const d = DRINKS[id];
       const ry = my0 + 6 + i * 15;
-      if (i === this.sel) menu.fillStyle(0xd2b878).fillRect(mx0 + 2, ry - 3, mw - 4, 13);
+      const picked = i === this.sel;
+      if (picked) menu.fillStyle(0xd2b878).fillRect(mx0 + 2, ry - 3, mw - 4, 13);
       const inHand = s.drink === id;
       const ink = inHand ? '#2f6b1f' : walletValue(s.wallet) >= d.price ? '#3a2410' : '#a03020';
-      c.add(this.add.image(mx0 + 9, ry + 3, 'mug'));
-      c.add(this.add.text(mx0 + 18, ry, `${i === this.sel ? '>' : ' '}${d.name}`, { ...FONT, color: '#3a2410' }));
-      c.add(this.add.text(mx0 + 70, ry, d.desc, { ...FONT, color: '#6b3a1a' }));
-      c.add(this.add.text(mx0 + mw - 5, ry, inHand ? 'IN HAND' : `${d.price} rings`, { ...FONT, color: ink }).setOrigin(1, 0));
+      const row = this.add.container(0, 0);
+      const mug = this.add.container(mx0 + 9, ry + 3);
+      if (inHand) {
+        const glow = this.add.graphics().fillStyle(0xffcc44, 0.35).fillEllipse(0, 0, 16, 12).fillStyle(0xffe27a, 0.4).fillEllipse(0, 0, 10, 8);
+        mug.add(glow);
+        this.tweens.add({ targets: glow, alpha: 0.35, yoyo: true, repeat: -1, duration: 600 });
+      }
+      const icon = this.add.image(0, 0, 'mug');
+      mug.add(icon);
+      if (picked) {
+        icon.y = -1;
+        const served = this.dealCards ? 120 + DRINK_ORDER.length * 110 + 380 : 0;
+        this.tweens.add({ targets: icon, y: -3, yoyo: true, repeat: -1, duration: 500, delay: served, ease: 'Sine.easeInOut' });
+        mug.add(this.add.image(6, -6, 'sparkle'));
+      }
+      row.add(mug);
+      row.add(this.add.text(mx0 + 18, ry, `${picked ? '>' : ' '}${d.name}`, { ...FONT, color: '#3a2410' }));
+      row.add(this.add.text(mx0 + 70, ry, d.desc, { ...FONT, color: '#6b3a1a' }));
+      row.add(this.add.text(mx0 + mw - 5, ry, inHand ? 'IN HAND' : `${d.price} rings`, { ...FONT, color: ink }).setOrigin(1, 0));
+      c.add(row);
       c.add(this.clickable(this.add.zone(mx0 + 2, ry - 3, mw - 4, 13).setOrigin(0), () => { this.sel = i; this.choose(); }, () => this.hoverPick(i)));
+      if (this.dealCards) {
+        row.setY(-8).setAlpha(0);
+        this.tweens.add({ targets: row, y: 0, alpha: 1, duration: 380, delay: 120 + i * 110, ease: 'Bounce.easeOut' });
+      }
+      if (i === this.popCard) {
+        this.tweens.add({ targets: mug, scale: 1.4, duration: 140, yoyo: true, ease: 'Quad.easeOut' });
+        for (let k = 0; k < 5; k++) {
+          const sp = this.add.image(mx0 + 9 + Phaser.Math.Between(-8, 8), ry + Phaser.Math.Between(-6, 6), 'sparkle');
+          c.add(sp);
+          this.tweens.add({ targets: sp, y: sp.y - 8, alpha: 0, duration: 600, delay: k * 60 });
+        }
+      }
     });
+    this.dealCards = false;
+    this.popCard = -1;
 
     const top = y + h - 18;
     const counter = this.add.graphics();
