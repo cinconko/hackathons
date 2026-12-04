@@ -45,7 +45,7 @@ export class PlayScene extends Phaser.Scene {
   private rng: R.Rng = Math.random;
   private player!: Sprite;
   private boss!: Sprite;
-  private fisher!: Phaser.GameObjects.Image;
+  private fisher!: Phaser.GameObjects.Sprite;
   private fisherPrompt!: Phaser.GameObjects.Text;
   private bullets!: Phaser.Physics.Arcade.Group;
   private combat!: Combat;
@@ -204,7 +204,7 @@ export class PlayScene extends Phaser.Scene {
     this.physics.world.setBounds(PLAY.x + WALL, PLAY.y, PLAY.width - WALL, PLAY.height);
     this.buildRoom();
     this.door = this.add.image(DOOR.x, DOOR.y, 'door').setDepth(4).setVisible(false);
-    this.fisher = this.add.image(FISHER_X, FISHER_Y, 'fisher').setDepth(5).setVisible(false);
+    this.fisher = this.add.sprite(FISHER_X, FISHER_Y - 1, 'merchant_0').play('merchant').setDepth(5).setVisible(false);
     this.fisherPrompt = this.add.text(FISHER_X, FISHER_Y - 16, 'E: shop', { ...FONT, color: '#ffcc44' }).setOrigin(0.5).setDepth(950).setVisible(false);
 
     this.player = this.physics.add.sprite(PLAY.x + 70, PLAY.y + PLAY.height / 2, 'player').setCollideWorldBounds(true).setDepth(10);
@@ -343,7 +343,7 @@ export class PlayScene extends Phaser.Scene {
     this.banner(ROOMS[this.wave].name, `${w.sub}: ${w.hud}`);
   }
 
-  // A room per wave: floor, wall, props, its own water for the fisherman, and a gate east.
+  // A room per wave: floor, wall, props, the merchant's table, and a gate east.
   private buildRoom() {
     for (const o of this.roomObjs) { this.tweens.killTweensOf(o); o.destroy(); }
     const before = new Set(this.children.list);
@@ -1290,7 +1290,7 @@ export class PlayScene extends Phaser.Scene {
     bg.fillStyle(0x10202a).fillRect(x, y, w, 22).fillRect(x, y + h - 14, w, 14);
     bg.fillStyle(0x2d6fa3).fillRect(x, y, w, 1).fillRect(x, y + h - 1, w, 1).fillRect(x, y, 1, h).fillRect(x + w - 1, y, 1, h);
     c.add(bg);
-    c.add(this.add.image(x + 11, y + 11, 'fisher'));
+    c.add(this.add.image(x + 11, y + 11, 'merchant_0'));
     c.add(this.add.text(x + 22, y + 4, "THE MERCHANT'S WARES", { ...FONT, color: '#ffcc44' }));
     c.add(this.add.text(x + 22, y + 13, this.shopNote || '"Fresh stock. Rings only."', { ...FONT, color: this.shopNote ? '#ffcc44' : '#9fd3ff' }));
     const money = R.walletValue(this.wallet);
@@ -1518,7 +1518,7 @@ export class PlayScene extends Phaser.Scene {
     this.texts.retailer.setText(this.bossDead ? '' : here ? `Merchant here ${secs}s` : `Merchant in ${secs}s`);
   }
 
-  // The fisherman's table: always in the room; his wares lie on it only while he is here (they fade with him).
+  // The merchant's table: always in the room; his wares lie on it only while he is here (they fade with him).
   private drawStall(cloth: number) {
     paintStall(this.add.graphics().setDepth(4), cloth);
     const wares = this.add.graphics().setDepth(6).setAlpha(0);
