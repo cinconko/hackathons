@@ -1,3 +1,5 @@
+import { BRANN_LINES } from './brannLines.ts';
+
 export type TutorialStep = 'offer' | 'walk' | 'attack' | 'dodge' | 'gear' | 'catapult' | 'done' | 'skipped';
 export type TutorialEvent = 'next' | 'skip' | 'enterYard' | 'hitDummy' | 'dodged';
 export interface TutorialState { readonly step: TutorialStep; readonly count: number }
@@ -6,15 +8,15 @@ export const TUTORIAL_HITS = 3;
 export const TUTORIAL_DODGES = 3;
 
 export const TUTORIAL_TEXT: Readonly<Record<TutorialStep, { title: string; text: string; talk?: string[] }>> = {
-  offer: { title: 'TRAINING', text: '', talk: ['Recruit! Before you face Mossback, show me you can fight.', 'Enter: train with me    hold Enter: skip the training'] },
+  offer: { title: 'TRAINING', text: '', talk: [BRANN_LINES.voice_brann_train_1, 'Enter: train with me    hold Enter: skip the training'] },
   walk: { title: 'TRAINING 1/4', text: 'Walk with WASD into the training yard.' },
   attack: { title: 'TRAINING 2/4', text: `Aim with the mouse. Click or Space: hit the dummy ${TUTORIAL_HITS} times.` },
   dodge: { title: 'TRAINING 3/4', text: `A red line shows where a ring will fly. Step out of it! Dodge ${TUTORIAL_DODGES}.` },
   gear: {
     title: 'TRAINING 4/4', text: 'Listen to Brann.',
-    talk: ['Fists won\'t beat Mossback. The merchant sells weapons, armor and specials, for rings.', 'In the fight, Q switches weapons and 1-8 cast the specials you own.'],
+    talk: [BRANN_LINES.voice_brann_train_2, BRANN_LINES.voice_brann_train_3],
   },
-  catapult: { title: 'TRAINING 4/4', text: 'Listen to Brann.', talk: ['When you are ready, the catapult in the east throws you into his lair. Get that key!'] },
+  catapult: { title: 'TRAINING 4/4', text: 'Listen to Brann.', talk: [BRANN_LINES.voice_brann_train_4] },
   done: { title: '', text: '' },
   skipped: { title: '', text: '' },
 };

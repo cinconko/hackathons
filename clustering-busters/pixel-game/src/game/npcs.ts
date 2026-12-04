@@ -1,3 +1,5 @@
+import { BRANN_LINES } from './brannLines.ts';
+
 export type NpcId = 'elder' | 'kid' | 'sergeant';
 
 export interface Npc { readonly name: string; readonly sprite: string }
@@ -69,13 +71,13 @@ export function talk(id: NpcId, s: NpcState, rng: Rng): Talk {
     if (!s.hasWeapon) lines.push('And for heaven\'s sake, buy a weapon from the merchant. Fists won\'t do.');
     return { lines };
   }
-  const lines = ['Training ground is through the gate, recruit. The dummy doesn\'t hit back.'];
+  const lines: string[] = [BRANN_LINES.voice_brann_yard];
   lines.push(pick(rng, [
-    'Every blade on the merchant\'s chart hits about as hard over time. Fast and small, or slow and big: your choice.',
-    'Ranged weapons hit softer, but from safety. Know when to keep your distance.',
-    'The spear reaches further than any other blade. Use that.',
-    'Specials are on your number keys. The shield blocks everything for five seconds.',
+    BRANN_LINES.voice_brann_tip_1,
+    BRANN_LINES.voice_brann_tip_2,
+    BRANN_LINES.voice_brann_tip_3,
+    BRANN_LINES.voice_brann_tip_4,
   ]));
-  if (!s.ownsArmor) lines.push('No armor? Even leather takes the edge off. The merchant sells it.');
+  if (!s.ownsArmor) lines.push(BRANN_LINES.voice_brann_armor);
   return { lines };
 }
