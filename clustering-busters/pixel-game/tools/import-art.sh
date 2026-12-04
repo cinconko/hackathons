@@ -67,8 +67,8 @@ make villagers/elder.png        elder           9x16 tile
 make villagers/grandpa.png      grandpa         9x16 tile
 make villagers/kid.png          kid             7x12 tile
 make villagers/fisher.png       fisher          14x16 tile
-make villagers/barkeeper_0.png  barkeeper_0     15x16 tile
-make villagers/barkeeper_1.png  barkeeper_1     15x16 tile
+make villagers/barkeeper_0.png  barkeeper_0     12x16 tile
+make villagers/barkeeper_1.png  barkeeper_1     12x16 tile
 make villagers/beerguy_0.png    beerguy_0       15x16 tile
 make villagers/beerguy_1.png    beerguy_1       15x16 tile
 make Boss_Ver02.png              boss_art        32x35 cut
