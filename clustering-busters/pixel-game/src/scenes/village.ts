@@ -818,7 +818,9 @@ export class VillageScene extends Phaser.Scene {
       const wild = this.wild(p);
       const { key, anim } = wild ?? this.robed(p);
       const obj = anim ? this.add.sprite(x, y, key).play(anim) : this.add.image(x, y, key);
-      obj.setDepth(p.depth ?? 5);
+      // Parts without an explicit depth sort by their bottom edge: lower on the screen draws in front,
+      // so a tree never covers a house that stands in front of it.
+      obj.setDepth(p.depth ?? 5 + (y + obj.displayHeight / 2) / 10000);
       if (wild) obj.setScale(wild.scale).setY(y + Math.round((1 - wild.scale) * obj.height / 2));
       if (p.swing) {
         obj.setOrigin(0.5, 0);
