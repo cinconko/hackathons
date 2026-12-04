@@ -6,16 +6,33 @@
   <title>Ringfall</title>
   <meta name="description" content="Mossback stole the treasury. Fly the catapult into his lair, beat him, and bring the rings home. How lucky are you?" />
   <style>
-    /* the game's fonts, relative paths: they work on Vercel and in the itch.io zip */
     @font-face { font-family: alagard; src: url('./media/fonts/alagard.ttf'); font-display: swap; }
     @font-face { font-family: silkscreen; src: url('./media/fonts/silkscreen.ttf'); font-display: swap; }
   </style>
+    <!-- logo and sharing: icons from the game's super rare ring (public/), the preview card for links -->
+  <link rel="icon" href="./favicon.ico" sizes="32x32" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="manifest" href="./site.webmanifest" />
+  <meta name="theme-color" content="#111014" />
+  <link rel="canonical" href="https://ringfall-gold.vercel.app/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Ringfall" />
+  <meta property="og:title" content="Ringfall: a pixel boss fight" />
+  <meta property="og:description" content="Mossback stole the treasury. Fly the catapult into his lair, beat him, and bring the rings home. Free in your browser." />
+  <meta property="og:url" content="https://ringfall-gold.vercel.app/" />
+  <meta property="og:image" content="https://ringfall-gold.vercel.app/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Ringfall: a gold ring with a pink stone, the title, and Mossback the boss" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Ringfall: a pixel boss fight" />
+  <meta name="twitter:description" content="Beat Mossback. Bring the rings home. Free in your browser." />
+  <meta name="twitter:image" content="https://ringfall-gold.vercel.app/og-image.png" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Ringfall","url":"https://ringfall-gold.vercel.app/","image":"https://ringfall-gold.vercel.app/og-image.png","description":"A pixel boss fight in the browser: beat his hounds, his gang and Mossback himself, take the key and bring the rings home.","genre":["Action","Boss fight"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","playMode":"SinglePlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
   <link rel="stylesheet" href="./src/landing/landing.css" />
 </head>
 <body>
-  <!-- One page: a parchment hero with a wordmark you can knock apart, the game in the night section,
-       then the story, the leaderboard and the odds. Paths stay relative (the itch.io zip runs this
-       too). Sprites: every img[data-sprite] is filled from the running game (src/landing/main.ts). -->
   <div class="progress" aria-hidden="true"><span id="progress"></span></div>
 
   <nav class="topbar" aria-label="Ringfall">
@@ -27,7 +44,6 @@
   <header class="hero paper" id="top">
 
     <div class="wordmark-wrap">
-      <!-- the wordmark, made of rings: RING in gold, FALL in black, a lucky rare or super rare among them; move through it to knock rings out -->
       <canvas id="wordmark" aria-label="Ringfall" role="img"></canvas>
       <span class="tag knocked">Rings knocked: <b id="knocked">0</b></span>
       <img data-sprite="player" data-scale="1" width="10" height="18" alt="" id="hero-sprite" hidden />
@@ -38,7 +54,6 @@
         <p class="lead">One farmer, one catapult. <mark>Bring the rings home.</mark></p>
       </div>
 
-      <!-- sign in with your name: the one thing to do on this page -->
       <form class="start" id="play">
         <h2 class="start-title">Who flies to the lair?</h2>
         <label for="nick">Your name</label>
@@ -54,7 +69,6 @@
   </header>
 
   <main>
-    <!-- the game, in the night -->
     <section class="arena night" id="play-area" aria-labelledby="arena-title">
       <div class="arena-head">
         <div>
@@ -77,17 +91,21 @@
             <div><small>Rings home</small><b id="st-home">0</b></div>
             <div><small>Wallet</small><b id="st-wallet">0</b></div>
           </div>
-          <!-- the live top 5 (src/landing/main.ts refreshes it every 20 s); the full list is further down -->
           <div class="board-card" aria-labelledby="board-card-title">
             <h3 id="board-card-title"><span>Leaderboard</span><a href="#board-title">all &#x2193;</a></h3>
             <ol id="board-top"><li class="muted">asking the town crier...</li></ol>
             <p id="board-me" class="board-me"></p>
           </div>
+          <!-- your trophies on this browser (src/landing/main.ts, from the save; the game's own cup art) -->
+          <div class="ach-card" aria-labelledby="ach-title">
+            <h3 id="ach-title"><span>Achievements</span><b id="ach-count">0/7</b></h3>
+            <div class="ach-bar"><span id="ach-fill"></span></div>
+            <ul id="ach-list"></ul>
+          </div>
         </aside>
       </div>
     </section>
 
-    <!-- the story, told as you scroll -->
     <section class="story paper" id="story" aria-label="The story">
       <div class="chapter">
         <div class="art card reveal from-left">
@@ -117,7 +135,6 @@
       </div>
       <div class="chapter">
         <div class="art card reveal from-left">
-          <!-- the catapult from its parts, like the game builds it (src/catapult.ts), at 3x -->
           <div class="launch">
             <img data-sprite="catapult_base" data-scale="3" width="120" height="66" alt="" class="cbase" />
             <img data-sprite="catapult_winch" data-scale="3" width="21" height="21" alt="" class="cwinch" />
@@ -134,11 +151,11 @@
     </section>
 
     <section class="stages night" id="mossback" aria-labelledby="c4">
-      <h2 id="c4" class="big reveal">Three stages of <em>Mossback</em></h2>
+      <h2 id="c4" class="big reveal">Three waves to <em>Mossback</em></h2>
       <div class="cards">
-        <div class="card dark reveal" style="--i:0"><span class="num">01</span><img data-sprite="boss_1" data-scale="3" width="96" height="105" alt="" /><h3>Mossback</h3><p>A ring of balls.</p><div class="warn ring"></div></div>
-        <div class="card dark reveal" style="--i:1"><span class="num">02</span><img data-sprite="boss_2" data-scale="3" width="96" height="105" alt="" /><h3>Angry</h3><p>Aimed throws.</p><div class="warn aim"></div></div>
-        <div class="card dark reveal" style="--i:2"><span class="num">03</span><img data-sprite="boss_3" data-scale="3" width="96" height="105" alt="" /><h3>Furious</h3><p>Spins, charges, slams.</p><div class="warn spiral"></div></div>
+        <div class="card dark reveal" style="--i:0"><span class="num">01</span><img data-sprite="foe_hound_1" data-scale="5" width="90" height="60" alt="" /><h3>His hounds</h3><p>In the kennels: two of them. They lunge, then back off.</p><div class="warn aim"></div></div>
+        <div class="card dark reveal" style="--i:1"><span class="num">02</span><img data-sprite="foe_brute_0" data-scale="4" width="68" height="64" alt="" /><h3>His gang</h3><p>In the guardroom: two brutes smash, a slinger throws.</p><div class="warn ring"></div></div>
+        <div class="card dark reveal" style="--i:2"><span class="num">03</span><img data-sprite="boss_3" data-scale="3" width="96" height="105" alt="" /><h3>Mossback</h3><p>In his lair, three stages: a circle of flung rings and a cracked ring, then throws and a ring that flies back, then spins, charges, slams and a ring he shatters.</p><div class="warn spiral"></div></div>
       </div>
     </section>
 

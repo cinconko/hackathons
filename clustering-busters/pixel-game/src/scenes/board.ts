@@ -14,7 +14,6 @@ import { fadeToScene, FONT, title } from '../ui';
 
 export interface BoardData { timeMs?: number; after?: string; fromRun?: boolean }
 
-/** 1:23.4 (the board needs tenths: seconds alone tie too often). */
 export function boardTime(ms: number): string {
   const t = Math.floor(ms / 100);
   const m = Math.floor(t / 600);
@@ -62,7 +61,7 @@ export class BoardScene extends Phaser.Scene {
       gone = true;
       fadeToScene(this, after, after === 'village' ? { fromRun: !!data.fromRun } : {}, 400);
     };
-    this.time.delayedCall(400, () => {   // a held key from the last screen must not skip this one
+    this.time.delayedCall(400, () => {
       this.input.keyboard?.once('keydown-ENTER', go);
       this.input.keyboard?.once('keydown-ESC', go);
       this.input.once('pointerdown', go);

@@ -7,7 +7,7 @@
 import { cleanNick, type Boards } from './game/leaderboard';
 
 const NICK_KEY = 'pixel-game:nick';
-const API = '/api/scores';
+const API = (globalThis as { RINGFALL_API?: string }).RINGFALL_API ?? '/api/scores';   // itch.html points this at the website's API
 const TIMEOUT_MS = 6000;
 
 export function loadNick(): string | null {
@@ -15,7 +15,7 @@ export function loadNick(): string | null {
 }
 
 export function saveNick(nick: string): void {
-  try { localStorage.setItem(NICK_KEY, nick); } catch { /* private mode: asked again next time */ }
+  try { localStorage.setItem(NICK_KEY, nick); } catch {   }
 }
 
 /** Both boards (fastest as top/total, first clears as first), with your places after a win. */
@@ -31,34 +31,49 @@ async function call(init?: RequestInit): Promise<Board | null> {
     if (!Array.isArray(body?.top)) return null;
     return { ...body, first: Array.isArray(body.first?.top) ? body.first : { top: [], total: 0 } };   // an older server sends no first-clear board
   } catch {
-    return null;   // offline, no /api here, or too slow
+    return null;
   } finally {
     clearTimeout(timer);
   }
 }
 
-/** The top of the board (null = offline). */
 export const fetchBoard = (): Promise<Board | null> => call();
 
-/**
- * The win just sent (or being sent). The result screen starts it; the board scene shows its
- * answer, whichever screen comes first.
- */
 let pending: { timeMs: number; answer: Promise<Board | null> } | null = null;
+let runTicket: Promise<string | null> = Promise.resolve(null);
 
-/** Send a winning time under your nickname; resolves to the board with your rank, or null. */
+async function fetchTicket(): Promise<string | null> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`${API}?run=new`, { signal: ctl.signal });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { ticket?: unknown };
+    return typeof body?.ticket === 'string' ? body.ticket : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function startRun(): void {
+  runTicket = fetchTicket();
+}
+
 export function submitWin(timeMs: number): Promise<Board | null> {
   const nick = loadNick();
   if (!nick) return Promise.resolve(null);
-  const answer = call({ method: 'POST', body: JSON.stringify({ nick, timeMs }) });
+  const answer = runTicket.then((ticket) => {
+    runTicket = Promise.resolve(null);
+    return ticket ? call({ method: 'POST', body: JSON.stringify({ nick, timeMs, ticket }) }) : null;
+  });
   pending = { timeMs, answer };
   return answer;
 }
 
-/** The answer for this time if it was just sent, else a fresh board. */
 export function boardFor(timeMs?: number): Promise<Board | null> {
   return timeMs !== undefined && pending?.timeMs === timeMs ? pending.answer : fetchBoard();
 }
 
-/** True while a name is being typed: the page-wide keys (M mute, F fullscreen, R reset) stay quiet. */
 export const typing = { on: false };
