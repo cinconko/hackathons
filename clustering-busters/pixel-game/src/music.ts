@@ -10,6 +10,9 @@ export function musicUrl(key: MusicKey, music: Readonly<Record<string, readonly 
 }
 
 const VOLUME = 0.5;
+/** While someone in a cutscene speaks, the music sinks to this so the voice is easy to follow. */
+const DUCKED = 0.12;
+const DUCK_MS = 300;
 const FADE_IN_MS = 800;
 const FADE_OUT_MS = 600;
 
@@ -19,6 +22,17 @@ class MusicPlayer {
   private muted = false;
   private pausedByGame = false;
   private waitingForGesture = false;
+  private ducked = false;
+
+  private get level() { return this.ducked ? DUCKED : VOLUME; }
+
+  /** Quieter under a spoken line (true), back to normal after it (false). */
+  duck(on: boolean) {
+    if (this.ducked === on) return;
+    this.ducked = on;
+    const el = this.current?.el;
+    if (el && !el.paused) fade(el, this.level, on ? DUCK_MS : FADE_IN_MS);
+  }
 
   play(url: string | null) {
     if (this.current?.url === url) return;
@@ -45,7 +59,7 @@ class MusicPlayer {
     const cur = this.current;
     if (!cur || this.pausedByGame || document.hidden) return;
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return this.afterGesture();
-    cur.el.play().then(() => fade(cur.el, VOLUME, FADE_IN_MS), () => this.afterGesture());
+    cur.el.play().then(() => fade(cur.el, this.level, FADE_IN_MS), () => this.afterGesture());
   }
 
   // Browsers block sound until the player clicks or presses a key: try again then.
