@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { playMusic, type MusicKey } from '../media';
+import { music } from '../music';
 import { HEIGHT, PLAY, WIDTH } from '../config';
 import { drawFrame } from '../frame';
 import { holdEnterToSkip } from '../holdSkip';
@@ -71,6 +72,7 @@ export abstract class CutsceneScene extends Phaser.Scene {
     this.cameras.main.fadeIn(600);
     this.next();
     playMusic(this, this.music);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => music.duck(false));   // never leave the next scene's music quiet
   }
 
   props(list: [string, number, number, number, boolean?][]): Phaser.GameObjects.Image[] {
@@ -155,13 +157,20 @@ export abstract class CutsceneScene extends Phaser.Scene {
   }
 
   /** Stops the line being spoken and starts this one (if its recording exists). */
+  /** The music ducks under the voice and comes back up once every recording of the line has ended. */
   private speak(voice?: Voice) {
     for (const v of this.voices) { v.stop(); v.destroy(); }
     this.voices = [];
     const keys = (voice === undefined ? [] : typeof voice === 'string' ? [voice] : voice).map((k) => `sfx_${k}`).filter((k) => this.cache.audio.exists(k));
-    const volume = keys.length > 1 ? 0.8 : 1;                // a crowd: a little softer each, so together they are not too loud
+    const volume = keys.length > 1 ? 0.9 : 1.2;              // a crowd: a little softer each, so together they are not too loud
+    music.duck(keys.length > 0);
     for (const k of keys) {
       const v = this.sound.add(k, { volume });
+      v.once('complete', () => {
+        this.voices = this.voices.filter((o) => o !== v);
+        v.destroy();
+        if (!this.voices.length) music.duck(false);
+      });
       v.play();
       this.voices.push(v);
     }
