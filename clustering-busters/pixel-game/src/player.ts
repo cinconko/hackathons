@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { PLAYER_SPEED, type ArmorId } from './game/rules';
 import { heroFrame, leanFrame, WALK, WALK_MS, type HeroFrame } from './heroFrames';
+import { backView, sideStep, sideView, FARMER, KNIGHT, type HeroTemplate } from './heroViews';
 
 export type Keys = Record<string, Phaser.Input.Keyboard.Key>;
 
@@ -16,12 +17,19 @@ export function steer(player: Phaser.Physics.Arcade.Sprite, keys: Keys, speedMul
   const len = Math.hypot(vx, vy);
   const dir = { x: vx / len, y: vy / len };
   body.setVelocity(dir.x * PLAYER_SPEED * speedMul, dir.y * PLAYER_SPEED * speedMul);
-  if (vx !== 0) player.setFlipX(vx < 0);
+  turnHero(player, vx, vy);
   animateHero(player, true);
   return dir;
 }
 
-export const near = (a: { x: number; y: number }, x: number, y: number, r: number) => Phaser.Math.Distance.Between(a.x, a.y, x, y) < r;
+/** Face the way he walks: sideways whenever there is a sideways part (diagonals too), else up or down. */
+export function turnHero(p: Phaser.GameObjects.Sprite, vx: number, vy: number) {
+  const look = lookOf(p);
+  if (vx !== 0) { setHeroBase(p, look.side); p.setFlipX(vx < 0); }
+  else if (vy !== 0) { setHeroBase(p, vy < 0 ? look.up : look.down); p.setFlipX(false); }
+}
+
+export const near =(a: { x: number; y: number }, x: number, y: number, r: number) => Phaser.Math.Distance.Between(a.x, a.y, x, y) < r;
 
 const ARMOR_LOOKS: Partial<Record<ArmorId, string>> = {
   leather: 'hero_leather', copper: 'hero_copper', bronze: 'hero_bronze', iron: 'hero_iron', steel: 'hero_steel', magnetite: 'hero_magnetite',
@@ -30,10 +38,40 @@ const ARMOR_LOOKS: Partial<Record<ArmorId, string>> = {
 export interface HeroLook { down: string; up: string; side: string }
 const PLAIN: HeroLook = { down: 'player', up: 'player_up', side: 'player_side' };
 
+/** The knight armors share one drawing; the farmer and his leather share the other. */
+const templateOf = (key: string): HeroTemplate => (key === 'player' || key === 'hero_leather' ? FARMER : KNIGHT);
+
+/** The back (`~back`) or side (`~side`) view of a front drawing, made once per look and cached as a texture. */
+function viewKey(scene: Phaser.Scene, key: string, view: 'back' | 'side'): string {
+  const out = `${key}~${view}`;
+  if (scene.textures.exists(out)) return out;
+  const img = readPixels(scene, key, out);
+  if (!img) return key;
+  const t = templateOf(key);
+  img.data.set(view === 'back' ? backView(img.data, img.w, img.h, t) : sideView(img.data, img.w, img.h, t));
+  img.commit();
+  return out;
+}
+
+/** Copy a texture onto a new canvas texture `out` and hand back its pixels; `commit` draws them back. */
+function readPixels(scene: Phaser.Scene, key: string, out: string) {
+  if (!scene.textures.exists(key)) return null;
+  const src = scene.textures.get(key).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+  const { width: w, height: h } = src;
+  if (w <= 8) return null;
+  const tex = scene.textures.createCanvas(out, w, h);
+  if (!tex) return null;
+  const ctx = tex.getContext();
+  ctx.drawImage(src, 0, 0);
+  const img = ctx.getImageData(0, 0, w, h);
+  return { data: img.data, w, h, commit: () => { ctx.putImageData(img, 0, 0); tex.refresh(); } };
+}
+
 export function heroLook(scene: Phaser.Scene, armor: ArmorId | null): HeroLook {
-  const key = armor ? ARMOR_LOOKS[armor] : undefined;
-  if (key && scene.textures.exists(key)) return { down: key, up: key, side: key };
-  return scene.textures.get('player').getSourceImage().width > 8 ? { down: 'player', up: 'player', side: 'player' } : PLAIN;
+  const armored = armor ? ARMOR_LOOKS[armor] : undefined;
+  const key = armored && scene.textures.exists(armored) ? armored : 'player';
+  if (scene.textures.get(key).getSourceImage().width <= 8) return PLAIN;
+  return { down: key, up: viewKey(scene, key, 'back'), side: viewKey(scene, key, 'side') };
 }
 
 export const lookOf = (p: Phaser.GameObjects.Sprite): HeroLook => (p.getData('look') as HeroLook | undefined) ?? PLAIN;
@@ -45,21 +83,19 @@ export function dress(p: Phaser.Physics.Arcade.Sprite, look: HeroLook) {
   body?.setSize(8, 10, false).setOffset((p.width - 8) / 2, p.height - 10);
 }
 
+/**
+ * A walk frame of a look. Front and back views lift one foot at a time; the side view (`~side`) alternates
+ * its stride with the passing frame, so both 'left' and 'right' are the passing frame there.
+ */
 function frameKey(scene: Phaser.Scene, key: string, frame: HeroFrame | null): string {
   if (!frame || !scene.textures.exists(key)) return key;
-  const out = `${key}~${frame}`;
+  const side = key.endsWith('~side');
+  const out = side ? `${key}~pass` : `${key}~${frame}`;
   if (scene.textures.exists(out)) return out;
-  const src = scene.textures.get(key).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
-  const { width: w, height: h } = src;
-  if (w <= 8) return key;
-  const tex = scene.textures.createCanvas(out, w, h);
-  if (!tex) return key;
-  const ctx = tex.getContext();
-  ctx.drawImage(src, 0, 0);
-  const img = ctx.getImageData(0, 0, w, h);
-  img.data.set(heroFrame(img.data, w, h, frame));
-  ctx.putImageData(img, 0, 0);
-  tex.refresh();
+  const img = readPixels(scene, key, out);
+  if (!img) return key;
+  img.data.set(side ? sideStep(img.data, img.w, img.h, 'pass') : heroFrame(img.data, img.w, img.h, frame));
+  img.commit();
   return out;
 }
 
