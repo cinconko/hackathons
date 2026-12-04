@@ -688,6 +688,7 @@ export class VillageScene extends Phaser.Scene {
       c.add(this.add.text(mx0 + 18, ry, `${i === this.sel ? '>' : ' '}${d.name}`, { ...FONT, color: '#3a2410' }));
       c.add(this.add.text(mx0 + 70, ry, d.desc, { ...FONT, color: '#6b3a1a' }));
       c.add(this.add.text(mx0 + mw - 5, ry, inHand ? 'IN HAND' : `${d.price} rings`, { ...FONT, color: ink }).setOrigin(1, 0));
+      c.add(this.clickable(this.add.zone(mx0 + 2, ry - 3, mw - 4, 13).setOrigin(0), () => { this.sel = i; this.choose(); }, () => this.hoverPick(i)));
     });
 
     const top = y + h - 18;
@@ -712,7 +713,7 @@ export class VillageScene extends Phaser.Scene {
       c.once(Phaser.GameObjects.Events.DESTROY, () => tw.stop());
     }
     if (this.note) c.add(this.add.text(x + 8, y + h - 14, this.note, { ...FONT, color: '#ffcc44', wordWrap: { width: 150 } }).setOrigin(0, 1));
-    c.add(this.add.text(x + 8, y + h - 12, 'W/S choose  Enter buy  E leave', { ...FONT, color: '#c8a878' }));
+    this.keysLine(c, x + 8, y + h - 12, [['Click or W/S+Enter: buy'], ['E leave', () => this.closePanel()]]);
     this.panel = c;
   }
 
