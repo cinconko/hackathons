@@ -869,17 +869,33 @@ export class VillageScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Bunting from a wooden post beside the shop to the tavern's left eave. The shop changes size with the
+   * village (booth, house, emporium), so the string ties to its own post, just past the widest of them.
+   * The string sags, and every flag hangs from the string where it crosses it.
+   */
   private drawBunting(g: Phaser.GameObjects.Graphics) {
-    const x1 = STALL.x + 20;
-    const y1 = STALL.y - 16;
-    const x2 = BAR.x - 25;
-    const y2 = BAR.y - 10;
-    g.lineStyle(1, 0x6b4a2b).lineBetween(x1, y1, x2, y2);
+    const postX = STALL.x + 32;
+    const ground = STALL.y + 15;
+    const x2 = BAR.x - 24;
+    const y2 = BAR.y - 5;
+    const y1 = y2 - 2;
+    g.fillStyle(0x3a2214).fillRect(postX - 1, y1 - 1, 3, ground - y1 + 1);
+    g.fillStyle(0x8a5a2a).fillRect(postX, y1, 1, ground - y1);
+    g.fillStyle(0x3a2214).fillRect(postX - 1, ground - 1, 3, 1);
+    const SAG = 5;
+    const at = (t: number) => ({ x: postX + (x2 - postX) * t, y: y1 + (y2 - y1) * t + Math.sin(t * Math.PI) * SAG });
+    g.lineStyle(1, 0x6b4a2b);
+    const STEPS = 16;
+    for (let i = 0; i < STEPS; i++) {
+      const a = at(i / STEPS);
+      const b = at((i + 1) / STEPS);
+      g.lineBetween(a.x, a.y, b.x, b.y);
+    }
     const colors = [0xd83a3a, 0xffcc44, 0x4a90d9, 0x6fd13a];
-    for (let i = 0; i < 9; i++) {
-      const t = (i + 0.5) / 9;
-      const x = x1 + (x2 - x1) * t;
-      const y = y1 + (y2 - y1) * t + Math.sin(t * Math.PI) * 4;
+    const FLAGS = 6;
+    for (let i = 0; i < FLAGS; i++) {
+      const { x, y } = at((i + 0.5) / FLAGS);
       g.fillStyle(colors[i % 4]).fillTriangle(x - 2, y, x + 2, y, x, y + 4);
     }
     return g;
@@ -908,7 +924,9 @@ export class VillageScene extends Phaser.Scene {
     };
     const talked = loadSave().talkedTo;
     (Object.keys(spot) as NpcId[]).forEach((id) => {
-      const sp = this.add.image(spot[id].x, spot[id].y, NPCS[id].sprite).setDepth(9);
+      const idle = `${NPCS[id].sprite}_idle`;
+      const animated = this.anims.exists(idle);
+      const sp = (animated ? this.add.sprite(spot[id].x, spot[id].y, NPCS[id].sprite).play(idle) : this.add.image(spot[id].x, spot[id].y, NPCS[id].sprite)).setDepth(9);
       const mark = this.add.text(sp.x, sp.y - 14, '!', { ...FONT, color: '#ffcc44' }).setOrigin(0.5).setDepth(12);
       this.tweens.add({ targets: mark, y: mark.y - 2, yoyo: true, repeat: -1, duration: 350 });
       mark.setVisible(!talked.includes(id));
@@ -917,7 +935,7 @@ export class VillageScene extends Phaser.Scene {
         walk = this.tweens.add({ targets: sp, x: PLAY.x + 205, duration: 4200, yoyo: true, repeat: -1, hold: 900, repeatDelay: 900, ease: 'Sine.easeInOut',
           onYoyo: () => sp.setFlipX(true), onRepeat: () => sp.setFlipX(false) });
         this.tweens.add({ targets: sp, y: sp.y - 2, yoyo: true, repeat: -1, duration: 160 });
-      } else {
+      } else if (!animated) {
         this.tweens.add({ targets: sp, scaleY: 1.04, yoyo: true, repeat: -1, duration: 900 + (id === 'elder' ? 300 : 0) });
       }
       this.npcs.push({ id, sprite: sp, mark, walk });
