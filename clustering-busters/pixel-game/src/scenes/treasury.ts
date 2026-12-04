@@ -3,7 +3,7 @@ import { playMusic, sfx } from '../media';
 import { PLAY, WIDTH } from '../config';
 import { drawFrame } from '../frame';
 import { dustPuff } from '../fx';
-import { addRings, RINGS, TREASURY, walletValue, type FightResult, type Rarity, type Wallet } from '../game/rules';
+import { addRings, RINGS, rollChest, rollTreasury, walletValue, type Chest, type ChestKind, type FightResult, type Rarity, type Wallet } from '../game/rules';
 import { addKeys, dress, heroLook, near, steer, type Keys } from '../player';
 import { loadSave } from '../save';
 import { banner, fadeToScene, FONT, hex, title } from '../ui';
@@ -16,7 +16,13 @@ const FLOOR_Y = PLAY.y + WALL_H;
 const DOOR = { x: PLAY.x + 12, y: PLAY.y + 116 };
 const DAIS = { x: WIDTH / 2, y: FLOOR_Y - 6, w: 196, h: 24 };
 const CHESTS = [-52, 0, 52].map((dx) => ({ x: WIDTH / 2 + dx, y: DAIS.y + 6 }));
-const BANNER_Y = PLAY.y + 104;
+// per kind: the closed texture, its glow, and the name that pops up when it opens
+const LOOK: Record<ChestKind, { tex: string; glow: number; name: string; color: string }> = {
+  wooden: { tex: 'chest', glow: 0xffcc44, name: '', color: '#ffcc44' },
+  golden: { tex: 'chest_golden', glow: 0xffe08a, name: 'GOLDEN CHEST', color: '#ffe08a' },
+  ultra: { tex: 'chest_ultra', glow: 0xff55dd, name: 'ULTRA LEGENDARY CHEST', color: '#ff55dd' },
+};
+const BANNER_Y = PLAY.y + 104;                               // banners on the open floor, clear of the chests and the tally
 const TORCHES = [PLAY.x + 36, PLAY.x + 104, PLAY.x + PLAY.width - 104, PLAY.x + PLAY.width - 36];
 const PILES = [[PLAY.x + 34, PLAY.y + 150], [PLAY.x + PLAY.width - 34, PLAY.y + 150], [PLAY.x + 46, FLOOR_Y + 14], [PLAY.x + PLAY.width - 46, FLOOR_Y + 14]] as const;
 
@@ -26,7 +32,7 @@ export class TreasuryScene extends Phaser.Scene {
   private rings: Rarity[] = [];
   private wallet!: Wallet;
   private data0!: TreasuryData;
-  private chests: { img: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Graphics; open: boolean }[] = [];
+  private chests: { img: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Graphics; open: boolean; kind: ChestKind; rings: Rarity[] }[] = [];
   private loot!: Phaser.Physics.Arcade.Group;
   private flying = 0;
   private counter!: Phaser.GameObjects.Text;
@@ -52,11 +58,17 @@ export class TreasuryScene extends Phaser.Scene {
     this.drawRoom();
 
     this.door = this.add.image(DOOR.x, DOOR.y, 'door').setScale(2).setDepth(6);
-    this.chests = CHESTS.map((c) => ({
-      img: this.add.image(c.x, c.y, 'chest').setScale(2).setDepth(7),
-      glow: this.glow(c.x, c.y, 20, 0xffcc44, 3),
-      open: false,
-    }));
+    // a fresh vault every win; &ultra (dev hook) forces the ultra legendary chest
+    const vault: Chest[] = rollTreasury(Math.random);
+    if (new URLSearchParams(window.location.search).has('ultra') && !vault.some((v) => v.kind === 'ultra')) vault[0] = { kind: 'ultra', rings: rollChest(Math.random, 'ultra') };
+    this.chests = CHESTS.map((c, i) => {
+      const { kind, rings } = vault[i];
+      const img = this.add.image(c.x, c.y, LOOK[kind].tex).setScale(2).setDepth(7);
+      const glow = this.glow(c.x, c.y, kind === 'ultra' ? 30 : kind === 'golden' ? 24 : 20, LOOK[kind].glow, 3);
+      if (kind === 'ultra') this.ultraAura(img);
+      if (kind === 'golden') this.tweens.add({ targets: img, y: img.y - 1, yoyo: true, repeat: -1, duration: 700, ease: 'Sine.easeInOut' });
+      return { img, glow, open: false, kind, rings };
+    });
     this.player = this.physics.add.sprite(DOOR.x, DOOR.y + 4, 'player').setCollideWorldBounds(true).setDepth(10).setVisible(false);
     dress(this.player, heroLook(this, loadSave().inventory.armor));
     this.loot = this.physics.add.group();
@@ -93,22 +105,36 @@ export class TreasuryScene extends Phaser.Scene {
     this.player.setVisible(true);
     this.tweens.add({
       targets: this.player, x: DOOR.x + 26, duration: 420, ease: 'Quad.easeOut',
-      onComplete: () => { this.entering = false; banner(this, 'THE TREASURY', 'Walk up to the chests.', BANNER_Y); },
+      onComplete: () => {
+        this.entering = false;
+        const ultra = this.chests.some((c) => c.kind === 'ultra');
+        banner(this, ultra ? 'AN ULTRA LEGENDARY CHEST!' : 'THE TREASURY', ultra ? 'Something rare glows on the dais. Walk up to the chests.' : 'Walk up to the chests.', BANNER_Y);
+      },
     });
   }
 
   private openChest(i: number) {
     const c = this.chests[i];
     c.open = true;
-    c.img.setTexture('chest_open');
+    c.img.setTexture(`${LOOK[c.kind].tex}_open`);
     this.tweens.add({ targets: c.glow, alpha: 0, duration: 600 });
-    this.tweens.add({ targets: c.img, scaleX: 2.3, scaleY: 1.7, duration: 90, yoyo: true, ease: 'Quad.easeOut' });
+    this.tweens.killTweensOf(c.img);   // stop the golden bob / ultra pulse
+    c.img.setScale(2).setY(CHESTS[i].y);
+    this.tweens.add({ targets: c.img, scaleX: 2.3, scaleY: 1.7, duration: 90, yoyo: true, ease: 'Quad.easeOut' });   // the lid kicks
     sfx(this, 'door');
-    this.cameras.main.shake(160, 0.008);
-    this.sparkles(c.img.x, c.img.y - 8, 8, 16);
-    TREASURY[i].forEach((rarity, n) => {
+    const big = c.kind === 'ultra';
+    this.cameras.main.shake(big ? 450 : 160, big ? 0.016 : 0.008);
+    this.sparkles(c.img.x, c.img.y - 8, big ? 20 : c.kind === 'golden' ? 12 : 8, big ? 26 : 16);
+    if (c.kind !== 'wooden') {
+      sfx(this, big ? 'victory' : 'levelup', 0.5);
+      if (big) this.cameras.main.flash(260, 255, 120, 230);
+      const t = this.add.text(c.img.x, c.img.y - 30, LOOK[c.kind].name, title(16, LOOK[c.kind].color)).setOrigin(0.5).setDepth(956).setStroke('#000000', 3);
+      this.tweens.add({ targets: t, y: t.y - 14, alpha: 0, delay: 900, duration: 700, onComplete: () => t.destroy() });
+    }
+    // the rings arc out one after another and land on the floor in front of the dais
+    c.rings.forEach((rarity, n) => {
       this.flying++;
-      this.time.delayedCall(n * 55, () => this.flyRing(rarity, c.img.x, c.img.y - 10, n, TREASURY[i].length));
+      this.time.delayedCall(n * 55, () => this.flyRing(rarity, c.img.x, c.img.y - 10, n, c.rings.length));
     });
   }
 
@@ -175,6 +201,18 @@ export class TreasuryScene extends Phaser.Scene {
     return g;
   }
 
+  /** The ultra chest before it opens: it pulses pink and throws off sparkles now and then. */
+  private ultraAura(img: Phaser.GameObjects.Image) {
+    this.tweens.add({ targets: img, scale: 2.15, yoyo: true, repeat: -1, duration: 420, ease: 'Sine.easeInOut' });
+    const ev = this.time.addEvent({
+      delay: 260, loop: true, callback: () => {
+        if (img.texture.key !== 'chest_ultra') { ev.remove(); return; }
+        this.sparkles(img.x, img.y - 6, 1, 16);
+      },
+    });
+  }
+
+  /** A few sparkles that rise and fade. */
   private sparkles(x: number, y: number, n: number, r: number) {
     for (let k = 0; k < n; k++) {
       const sp = this.add.image(x + Phaser.Math.Between(-r, r), y + Phaser.Math.Between(-r / 2, r / 2), 'sparkle').setDepth(13);

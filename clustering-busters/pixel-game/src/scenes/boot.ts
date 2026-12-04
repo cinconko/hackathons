@@ -196,6 +196,12 @@ export class BootScene extends Phaser.Scene {
 
     tex('chest', 14, 11, () => { px(0x5a3a1a, 0, 2, 14, 9); px(0x7a5230, 1, 3, 12, 7); px(0x5a3a1a, 0, 0, 14, 3); px(GOLD, 0, 3, 14, 1); px(GOLD, 6, 4, 2, 3); px(0x000000, 6, 5, 2, 1); });
     tex('chest_open', 14, 13, () => { px(0x5a3a1a, 0, 0, 14, 3); px(0x2a1a0a, 1, 3, 12, 2); px(GOLD, 2, 4, 10, 1, 0.9); px(0x5a3a1a, 0, 4, 14, 9); px(0x7a5230, 1, 5, 12, 7); px(GOLD, 0, 5, 14, 1); });
+    // the golden chest: gold planks, white-gold bands, a ruby lock
+    tex('chest_golden', 14, 11, () => { px(0xa8761a, 0, 2, 14, 9); px(0xe0a830, 1, 3, 12, 7); px(0xffe08a, 2, 4, 10, 1); px(0xa8761a, 0, 0, 14, 3); px(0xfff2c0, 0, 3, 14, 1); px(0xfff2c0, 3, 3, 1, 8); px(0xfff2c0, 10, 3, 1, 8); px(0xd8243a, 6, 4, 2, 3); });
+    tex('chest_golden_open', 14, 13, () => { px(0xa8761a, 0, 0, 14, 3); px(0x4a3008, 1, 3, 12, 2); px(0xffffff, 2, 4, 10, 1, 0.9); px(0xa8761a, 0, 4, 14, 9); px(0xe0a830, 1, 5, 12, 7); px(0xfff2c0, 0, 5, 14, 1); px(0xfff2c0, 3, 5, 1, 8); px(0xfff2c0, 10, 5, 1, 8); });
+    // ULTRA LEGENDARY: a black chest with gold trim and a glowing white-blue gem
+    tex('chest_ultra', 16, 13, () => { px(0x08080c, 0, 3, 16, 10); px(0x18181e, 1, 4, 14, 8); px(0x2c2c36, 2, 5, 12, 1); px(0x08080c, 1, 0, 14, 4); px(0x22222a, 2, 1, 12, 2); px(GOLD, 0, 4, 16, 1); px(GOLD, 0, 12, 16, 1); px(GOLD, 2, 4, 1, 9); px(GOLD, 13, 4, 1, 9); px(0xffffff, 7, 5, 2, 4); px(0x9fe8ff, 7, 6, 2, 2); });
+    tex('chest_ultra_open', 16, 15, () => { px(0x08080c, 1, 0, 14, 4); px(0x22222a, 2, 1, 12, 2); px(0x000000, 1, 4, 14, 2); px(0xffe08a, 2, 5, 12, 1); px(0x08080c, 0, 5, 16, 10); px(0x18181e, 1, 6, 14, 8); px(GOLD, 0, 6, 16, 1); px(GOLD, 0, 14, 16, 1); px(GOLD, 2, 6, 1, 9); px(GOLD, 13, 6, 1, 9); });
     tex('torch', 3, 8, () => { px(0x6b4a2b, 1, 3, 1, 5); px(0xffaa33, 0, 1, 3, 2); px(0xffee88, 1, 0, 1, 2); });
     tex('door', 12, 16, () => { px(0x55555f, 0, 0, 12, 16); px(0x3a2a1a, 2, 3, 8, 13); px(0x2a1a0a, 5, 3, 2, 13); px(GOLD, 8, 9); });
     tex('door_open', 12, 16, () => { px(0x55555f, 0, 0, 12, 16); px(0x000000, 2, 3, 8, 13); px(0x1a1a24, 3, 4, 6, 12); });

@@ -1,14 +1,17 @@
 // Keep '.js': Vercel keeps import paths as written, and a '.ts' path crashes this function (ERR_MODULE_NOT_FOUND).
-import { BOARD_SIZE, cleanNick, rankFor, validTime, type Score } from '../src/game/leaderboard.js';
+import { buildBoards, cleanNick, validTime, type Run } from '../src/game/leaderboard.js';
 import { checkTicket, issueTicket } from '../src/game/ticket.js';
 
 declare const process: { env: Record<string, string | undefined> };
+
+/** The team's Supabase project (msabzdidcwxmcfwcmvqz). Not a secret: without the key it opens nothing. */
+const DEFAULT_SUPABASE_URL = 'https://msabzdidcwxmcfwcmvqz.supabase.co';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
 function db(path: string, init: RequestInit & { count?: boolean } = {}) {
-  const url = process.env.SUPABASE_URL;
+  const url = process.env.SUPABASE_URL ?? DEFAULT_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error('Supabase is not configured');
   return fetch(`${url}/rest/v1/${path}`, {
@@ -41,13 +44,18 @@ export function OPTIONS(request: Request): Response {
   } });
 }
 
-const totalOf = (res: Response): number => Number(res.headers.get('content-range')?.split('/')[1] ?? 0) || 0;
+const PAGE = 1000;   // Supabase hands out at most 1000 rows per request
 
-async function board(): Promise<{ top: Score[]; total: number }> {
-  const res = await db(`scores?select=nick,time_ms&order=time_ms.asc,id.asc&limit=${BOARD_SIZE}`, { count: true });
-  if (!res.ok) throw new Error(`board: ${res.status}`);
-  const rows = (await res.json()) as { nick: string; time_ms: number }[];
-  return { top: rows.map((r) => ({ nick: r.nick, timeMs: r.time_ms })), total: totalOf(res) };
+/** Every saved win (a page at a time). Fine for a hackathon's thousands of runs. */
+async function allRuns(): Promise<Run[]> {
+  const runs: Run[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const res = await db(`scores?select=id,nick,time_ms&order=id.asc`, { headers: { Range: `${from}-${from + PAGE - 1}` } });
+    if (!res.ok) throw new Error(`board: ${res.status}`);
+    const rows = (await res.json()) as { id: number; nick: string; time_ms: number }[];
+    runs.push(...rows.map((r) => ({ id: Number(r.id), nick: r.nick, timeMs: r.time_ms })));
+    if (rows.length < PAGE) return runs;
+  }
 }
 
 // Prefer a dedicated SCORE_TICKET_SECRET; the service-role key is a server-only fallback so tickets work without new config.
@@ -64,7 +72,7 @@ async function getScores(request: Request): Promise<Response> {
     return json({ ticket: await issueTicket(secret) });
   }
   try {
-    return json(await board());
+    return json(buildBoards(await allRuns()));
   } catch (e) {
     console.error('[scores] GET', e);
     return json({ error: 'The leaderboard is offline.' }, 503);
@@ -91,12 +99,11 @@ async function postScore(request: Request): Promise<Response> {
   if (!run.ok) return json({ error: run.why }, 400);
   try {
     // run_id is unique in the table, so one ticket can post one score.
-    const saved = await db('scores', { method: 'POST', body: JSON.stringify({ nick, time_ms: timeMs, run_id: run.runId }), headers: { Prefer: 'return=minimal' } });
+    const saved = await db('scores', { method: 'POST', body: JSON.stringify({ nick, time_ms: timeMs, run_id: run.runId }), headers: { Prefer: 'return=representation' } });
     if (saved.status === 409) return json({ error: 'That run is already on the board.' }, 409);
     if (!saved.ok) throw new Error(`insert: ${saved.status}`);
-    const faster = await db(`scores?select=id&time_ms=lt.${timeMs}&limit=1`, { count: true });
-    if (!faster.ok) throw new Error(`rank: ${faster.status}`);
-    return json({ ...(await board()), rank: rankFor(totalOf(faster)) });
+    const [row] = (await saved.json()) as { id: number }[];
+    return json(buildBoards(await allRuns(), Number(row?.id)));
   } catch (e) {
     console.error('[scores] POST', e);
     return json({ error: 'The leaderboard is offline.' }, 503);

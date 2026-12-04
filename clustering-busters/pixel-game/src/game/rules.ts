@@ -556,11 +556,30 @@ export function rollStock(rng: Rng, count: number = STOCK_SIZE): SupplyId[] {
 }
 
 const many = (r: Rarity, n: number): Rarity[] => Array.from({ length: n }, () => r);
-export const TREASURY: readonly (readonly Rarity[])[] = [
-  many('classic', 10),
-  [...many('classic', 6), ...many('rare', 4)],
-  [...many('rare', 2), 'superRare'],
-];
+const between = (rng: Rng, lo: number, hi: number) => lo + Math.floor(rng() * (hi - lo + 1));
+
+/**
+ * Three chests on the dais, rolled fresh every win so the vault never pays the same twice:
+ *   wooden    4-6 rings, each rolled with the normal drop odds (~75 rings worth)
+ *   golden    always the middle chest: 2-4 rare + 1 super rare (~175)
+ *   ultra     ULTRA LEGENDARY, 20 % of wins it replaces one wooden chest: 3-5 super rare + 3-5 rare (~500)
+ */
+export type ChestKind = 'wooden' | 'golden' | 'ultra';
+export interface Chest { kind: ChestKind; rings: Rarity[] }
+export const ULTRA_CHEST_CHANCE = 0.2;
+
+export function rollChest(rng: Rng, kind: ChestKind): Rarity[] {
+  if (kind === 'golden') return [...many('rare', between(rng, 2, 4)), 'superRare'];
+  if (kind === 'ultra') return [...many('superRare', between(rng, 3, 5)), ...many('rare', between(rng, 3, 5))];
+  return Array.from({ length: between(rng, 4, 6) }, () => rollRing(rng));
+}
+
+/** The vault for this win, left to right. */
+export function rollTreasury(rng: Rng): Chest[] {
+  const kinds: ChestKind[] = ['wooden', 'golden', 'wooden'];
+  if (rng() < ULTRA_CHEST_CHANCE) kinds[rng() < 0.5 ? 0 : 2] = 'ultra';
+  return kinds.map((kind) => ({ kind, rings: rollChest(rng, kind) }));
+}
 
 export interface FightResult { won: boolean; found: Rarity[]; wallet: Wallet; timeMs: number }
 

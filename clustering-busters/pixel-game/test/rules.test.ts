@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import {
   addRings, bossStage, buyItem, CATALOG, countRings, damageTaken, deathDrop, emptyWallet, equip, formatTime, hitDamage,
   item, itemsOfKind, loadout, msUntilRetailer, msUntilRetailerLeaves, pay, retailerVisit, RINGS, rollRing, rollStock,
-  seededRng, stageStartHp, startingInventory, startingWallet, SUPPLIES, TREASURY, walletValue, weapon, BOSS_MAX_HP,
+  seededRng, stageStartHp, startingInventory, startingWallet, SUPPLIES, rollTreasury, rollChest, ULTRA_CHEST_CHANCE, walletValue, weapon, BOSS_MAX_HP,
   rollCards, DRINKS, CARD_COUNT, villageLevel, villageProgress, VILLAGE_LEVELS, stageDrop, hitDrop, ringLuck, dealMerchant, rollSpecial, discountedPrice, SPECIAL_MIN_PRICE, CLASSIC_CARDS, SPECIAL_CARDS, SPECIAL_MERCHANT_CHANCE, dealFits, CLASSIC_MERCHANTS, MERCHANT_SELLS, fillSlots,
   FINALE, finaleMove, staggers, rainSpots, STAGES,
   type CatalogId,
@@ -141,9 +141,38 @@ test('fisherman: every 30 s for 10 s, 3 different supplies', () => {
   }
 });
 
-test('treasury: 3 chests worth 330 rings', () => {
-  assert.equal(TREASURY.length, 3);
-  assert.equal(walletValue(addRings(emptyWallet(), TREASURY.flat())), 330);
+test('treasury: wooden, golden, wooden; 20 % of wins an ultra chest replaces a wooden one', () => {
+  let ultras = 0;
+  const N = 5000;
+  const loot = new Set<string>();
+  for (let seed = 0; seed < N; seed++) {
+    const v = rollTreasury(seededRng(seed));
+    assert.equal(v.length, 3);
+    assert.equal(v[1].kind, 'golden');
+    assert.equal(v.filter((c) => c.kind === 'ultra').length <= 1, true);
+    if (v.some((c) => c.kind === 'ultra')) ultras++;
+    loot.add(JSON.stringify(v.map((c) => c.rings)));
+  }
+  assert.ok(Math.abs(ultras / N - ULTRA_CHEST_CHANCE) < 0.03, `ultra rate ${ultras / N}`);
+  assert.ok(loot.size > N / 2, 'the vault is not the same every time');
+});
+
+test('treasury: ultra averages 500 rings, golden and wooden scaled down the same (~175, ~75)', () => {
+  const worth = (r: ReturnType<typeof rollChest>) => walletValue(addRings(emptyWallet(), r));
+  const N = 4000;
+  const avg = { wooden: 0, golden: 0, ultra: 0 };
+  for (let seed = 0; seed < N; seed++) {
+    const golden = rollChest(seededRng(seed), 'golden');
+    const ultra = rollChest(seededRng(seed), 'ultra');
+    assert.ok(golden.includes('superRare'));
+    assert.ok(worth(ultra) > worth(golden));
+    avg.wooden += worth(rollChest(seededRng(seed), 'wooden')) / N;
+    avg.golden += worth(golden) / N;
+    avg.ultra += worth(ultra) / N;
+  }
+  assert.ok(Math.abs(avg.ultra - 500) < 15, `ultra ${avg.ultra}`);
+  assert.ok(Math.abs(avg.golden - 175) < 10, `golden ${avg.golden}`);
+  assert.ok(Math.abs(avg.wooden - 75) < 10, `wooden ${avg.wooden}`);
 });
 
 test('time format', () => {

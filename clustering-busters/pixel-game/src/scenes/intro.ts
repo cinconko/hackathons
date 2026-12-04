@@ -16,7 +16,7 @@ export class IntroScene extends CutsceneScene {
   constructor() { super('intro'); }
 
   protected readonly shots: Shot[] = INTRO_SCRIPT.map((lines, i) => ({
-    lines: lines.map((l): CutsceneLine => ({ text: l.text, who: l.who, name: l.who && SPEAKERS[l.who].name, color: l.who && SPEAKERS[l.who].color })),
+    lines: lines.map((l): CutsceneLine => ({ text: l.text, voice: l.voice, who: l.who, name: l.who && SPEAKERS[l.who].name, color: l.who && SPEAKERS[l.who].color })),
     build: (s) => { const intro = s as IntroScene; intro.cast = {}; return BUILDS[i](intro); },
   }));
 
@@ -139,7 +139,7 @@ const BUILDS: ((s: IntroScene) => Obj[])[] = [
     const { arm } = cat;
     const hero = s.add.image(PLAY.x + 40, ground + 22, 'player').setOrigin(0.5, 1).setScale(2).setDepth(12);
     s.tweens.add({ targets: hero, x: WIDTH / 2 - 22, duration: 1400, ease: 'Sine.easeOut' });
-    s.tweens.add({ targets: arm, rotation: Math.PI * 0.88, duration: 300, delay: 1500, yoyo: true, ease: 'Sine.easeInOut' });
+    s.tweens.add({ targets: arm, rotation: Math.PI * 0.88, duration: 300, delay: 1500, yoyo: true, ease: 'Sine.easeInOut' });   // creak
     const brann = s.add.image(PLAY.x - 16, ground + 22, 'sergeant').setOrigin(0.5, 1).setScale(2).setDepth(13);   // feet beside the hero's, whatever the art's height
     s.tweens.add({ targets: brann, x: WIDTH / 2 - 44, duration: 1100, delay: 700, ease: 'Sine.easeOut' });
     s.cast = { brann };
