@@ -40,7 +40,7 @@ export function priceTag(s: Phaser.Scene, drop: number, t: TagInfo): Phaser.Game
   return [string, tag];
 }
 
-export interface BookPage { name: string; kind: string; kindColor: string; pic: string; stats: string }
+export interface BookPage { name: string; kind: string; kindColor: string; pic: string; picMax?: number; stats: string }
 
 export function shopBook(s: Phaser.Scene, sx: number, cy: number, p: BookPage, open: boolean, delay = 0): Phaser.GameObjects.Container {
   const PW = BOOK_PAGE;
@@ -64,7 +64,9 @@ export function shopBook(s: Phaser.Scene, sx: number, cy: number, p: BookPage, o
   const name = s.add.text(-PW / 2, -PH / 2 + 4, p.name, { ...FONT, color: INK, align: 'center', wordWrap: { width: PW - 8 } }).setOrigin(0.5, 0);
   left.add(name);
   left.add(s.add.text(-PW / 2, name.y + name.height + 3, p.kind, { ...FONT, color: p.kindColor }).setOrigin(0.5, 0));
-  left.add(crisp(s.add.image(-PW / 2, PH / 2 - 15, p.pic), 30));
+  const pic = crisp(s.add.image(-PW / 2, PH / 2 - 15, p.pic), p.picMax ?? 30);
+  if (p.picMax) pic.y = Math.min(pic.y, PH / 2 - 4 - Math.ceil(pic.displayHeight / 2));   // a tall picture (armour) stays on the page
+  left.add(pic);
   right.add(s.add.text(5, -PH / 2 + 4, p.stats, { ...FONT, color: INK, wordWrap: { width: PW - 8 }, lineSpacing: 1 }));
   b.add([left, right]);
   if (open) {

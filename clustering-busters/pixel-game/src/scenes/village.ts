@@ -607,12 +607,14 @@ export class VillageScene extends Phaser.Scene {
       kind: o.special ? 'BEST DEAL' : KIND_NAMES[it.kind],
       kindColor: o.special ? '#a0700a' : hex(KIND_COLORS[it.kind]),
       pic: this.wareKey(o.id),
+      picMax: it.kind === 'armor' ? 32 : undefined,
       stats: this.bookStats(it),
     }, open, delay);
   }
 
   private wareKey(id: CatalogId): string {
     const it = item(id);
+    if (it.kind === 'armor' && this.textures.exists(`hero_${id}`)) return `hero_${id}`;
     return it.kind === 'melee' || it.kind === 'range' ? `held_${id}` : this.textures.exists(`card_${id}`) ? `card_${id}` : `icon_${id}`;
   }
 
