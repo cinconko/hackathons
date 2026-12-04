@@ -6,7 +6,7 @@ export interface Achievement { id: AchievementId; name: string; desc: string; ho
 
 export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'tutorial', name: 'Drilled', desc: "Finish Sergeant Brann's training",
-    how: 'Talk to Sergeant Brann by the training yard. Walk in, hit the dummy 3 times, dodge 3 rings, then listen to the end. Skipping does not count.' },
+    how: 'Talk to Sergeant Brann at the training yard. Hit the dummy 3 times, dodge 3 rings, hear him out. No skipping.' },
   { id: 'merchant', name: 'First Deal', desc: 'Buy from the merchant',
     how: 'Walk to the ring merchant on the north path and press E. Pick any card you can pay for and buy it.' },
   { id: 'well', name: 'Splash!', desc: 'Fall into the village well',
@@ -18,7 +18,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'village', name: 'Village Restored', desc: 'Grow the village to level 6',
     how: 'Spend rings in the village: gear, drinks, everything counts. At 2200 rings spent Ringfall becomes a city.' },
   { id: 'boss', name: 'Mossback Down', desc: 'Defeat Mossback',
-    how: 'Beat his two hounds, his gang of three and all three stages of Mossback in his lair, take the key from his neck and bring the treasury home.' },
+    how: 'Beat his hounds, his gang of three and all three stages of Mossback. Take his key and bring the treasury home.' },
 ];
 
 const IDS = new Set<string>(ACHIEVEMENTS.map((a) => a.id));
