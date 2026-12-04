@@ -131,6 +131,8 @@ export class AchievementBookScene extends Phaser.Scene {
     const head = this.add.text(PAGE_R.x + 8, PAGE_R.y + 74, 'How to get it', { ...FONT, color: FADED });
     const rule = this.add.rectangle(PAGE_R.x + 8, PAGE_R.y + 83, PAGE_R.w - 16, 1, 0xc8b48a).setOrigin(0);
     const how = this.add.text(PAGE_R.x + 8, PAGE_R.y + 87, a.how, { ...FONT, color: INK, wordWrap: { width: PAGE_R.w - 16 }, lineSpacing: -1 });
+    // a long one drops the little heading and moves up, so it never runs off the page
+    if (how.y + how.height > PAGE_R.y + PAGE_R.h - 2) { head.setVisible(false); rule.setVisible(false); how.setY(PAGE_R.y + 72); }
     this.right.add([cup, name, status, head, rule, how]);
     if (got) this.tweens.add({ targets: cup, scale: 3.3, duration: 200, yoyo: true, repeat: -1, repeatDelay: 1800 });
     if (turn) {
