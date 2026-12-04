@@ -59,7 +59,7 @@ const PARTS: readonly Part[] = [
   ...forest(5, [[300, 140]]),
   ...forest(6, [[205, 86]]),
   { lvl: 1, key: 'bush_big_berry', x: 20, y: 62, depth: 4 },
-  { lvl: 1, key: 'bush_mid', x: 300, y: 120, depth: 4 },
+  { lvl: 1, key: 'bush_mid', x: 300, y: 126, depth: 4 },
   { lvl: 1, key: 'bush_mid_berry', x: 292, y: 58, depth: 4 },
   { lvl: 1, until: 2, key: 'campfire_wood_0', anim: 'campfire_wood', x: 158, y: 86, solid: [12, 6, 4] },
   { lvl: 2, until: 4, key: 'campfire_stone_0', anim: 'campfire_stone', x: 158, y: 86, solid: [12, 6, 4] },
