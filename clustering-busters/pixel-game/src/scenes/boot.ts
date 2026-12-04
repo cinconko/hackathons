@@ -304,6 +304,28 @@ export class BootScene extends Phaser.Scene {
     tex('beer_spilled', 26, 16, () => { px(0xdddddd, 0, 2, 20, 12); px(0x2a2a2a, 1, 3, 18, 10); px(0xd89a2a, 14, 13, 12, 3); });
     tex('mug', 9, 9, () => { px(0x000000, 0, 0, 9, 9, 0.7); px(0xc89a3a, 2, 3, 4, 5); px(0xffffff, 2, 2, 4, 2); px(0xc89a3a, 6, 4, 1, 3); px(0x8a6a2a, 2, 7, 4, 1); });
     tex('drop', 2, 2, () => { px(0x6ab8ff, 0, 0, 2, 2); });
+    // The tavern's wares, one vessel per drink (outlined, lit from the upper left like the rest of the village).
+    const INK_D = 0x3a2410;
+    tex('drink_ale', 12, 14, () => {   // wooden tankard, iron bands, a foam head
+      px(INK_D, 1, 0, 8, 1); px(INK_D, 0, 1, 1, 3); px(INK_D, 9, 1, 1, 3);
+      px(0xfff4e0, 1, 1, 8, 3); px(0xe0d4b8, 6, 2, 3, 2); px(0xffffff, 2, 1, 2, 1);
+      px(INK_D, 0, 4, 10, 10); px(0x9a6a38, 1, 4, 8, 9); px(0xb88a50, 1, 4, 2, 9); px(0x6b4220, 7, 4, 2, 9);
+      px(0x6a6a74, 1, 6, 8, 1); px(0x6a6a74, 1, 10, 8, 1); px(0xfff4e0, 2, 4, 1, 2);
+      px(INK_D, 10, 5, 2, 6); px(0x9a6a38, 10, 6, 1, 4);
+    });
+    tex('drink_mead', 12, 14, () => {   // gold goblet of honey mead
+      px(INK_D, 1, 0, 9, 1); px(INK_D, 0, 1, 1, 6); px(INK_D, 10, 1, 1, 6); px(INK_D, 1, 6, 9, 1);
+      px(0xffd870, 1, 1, 9, 1); px(0xe8a020, 1, 2, 9, 1);
+      px(0xd8a030, 1, 3, 9, 3); px(0xffe08a, 1, 3, 2, 3); px(0xa07018, 8, 3, 2, 3); px(0xfff1a8, 3, 4, 1, 1);
+      px(INK_D, 3, 7, 5, 1); px(INK_D, 4, 8, 3, 3); px(0xd8a030, 5, 7, 1, 4);
+      px(INK_D, 2, 11, 7, 3); px(0xd8a030, 3, 12, 5, 1); px(0xffe08a, 3, 12, 2, 1);
+    });
+    tex('drink_cider', 12, 14, () => {   // glass mug of apple cider, bubbles rising
+      px(0x2a3a2a, 0, 1, 10, 13); px(0xd8ecd8, 1, 1, 8, 2);
+      px(0xc8c840, 1, 3, 8, 10); px(0xe8e878, 1, 3, 8, 1); px(0x98a028, 6, 4, 2, 9);
+      px(0xffffff, 3, 6, 1, 1); px(0xffffff, 5, 9, 1, 1); px(0xffffff, 2, 10, 1, 1); px(0xffffff, 1, 4, 1, 6, 0.6);
+      px(0x2a3a2a, 10, 4, 2, 7); px(0xd8ecd8, 10, 5, 1, 5);
+    });
     const villager = (key: string, shirt: number, hair: number) => tex(key, 8, 10, () => {
       px(hair, 1, 0, 6, 2); px(0xf2c79a, 1, 2, 6, 3); px(0x000000, 2, 3); px(0x000000, 5, 3);
       px(shirt, 1, 5, 6, 3); px(0x2b2b3a, 1, 8, 2, 2); px(0x2b2b3a, 5, 8, 2, 2);

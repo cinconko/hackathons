@@ -652,15 +652,32 @@ export class VillageScene extends Phaser.Scene {
     this.keysLine(c, x + 8, y + h - 11, [['Click or W/S+Enter: wear'], ['Q cards', () => this.toggleGear()], ['E leave', () => this.closePanel()]]);
   }
 
+  /**
+   * The Golden Tankard, laid out like the merchant's shop: the drinks stand on the bar as wares with hanging
+   * price tags, the picked one bobs with a sparkle and its page is open in the book above, the one in hand
+   * glows. They are served one by one when you sit down, and a bought one pops while the beer pours.
+   */
   private renderBar() {
     const s = loadSave();
     this.panel?.destroy();
-    const w = 256, h = 142;
+    const w = 308, h = 170;
     const x = Math.round((WIDTH - w) / 2), y = Math.round(PLAY.y + (PLAY.height - h) / 2);
     const c = this.add.container(0, 0).setDepth(960);
     const bg = this.add.graphics();
     bg.fillStyle(0x000000, 0.6).fillRect(PLAY.x, PLAY.y, PLAY.width, PLAY.height);
     c.add([bg, this.add.tileSprite(x, y, w, h, 'floor_wood').setOrigin(0), this.add.rectangle(x, y, w, h, 0x1a0e06, 0.45).setOrigin(0)]);
+
+    const top = y + 126;   // the bar top: drinks stand on it, tags hang over its front
+    const bar = this.add.graphics();
+    bar.fillStyle(0x000000, 0.3).fillRect(x + 1, top - 2, w - 2, 2);
+    bar.fillStyle(0x8a6040).fillRect(x + 1, top, w - 2, 3).fillStyle(0xa87a50).fillRect(x + 1, top, w - 2, 1);
+    for (let i = 0, py = top + 3; py < y + h - 14; i++, py += 7) {
+      bar.fillStyle(i % 2 ? 0x6b4a2b : 0x74502e).fillRect(x + 1, py, w - 2, 7);
+      bar.fillStyle(0x4a2e1a).fillRect(x + 1, py + 6, w - 2, 1);
+    }
+    bar.fillStyle(0x000000, 0.6).fillRect(x + 1, y + 1, w - 2, 21).fillRect(x + 1, y + h - 14, w - 2, 13);
+    c.add(bar);
+
     const fr = this.add.graphics();
     fr.fillStyle(0x3a2214).fillRect(x, y, w, 3).fillRect(x, y + h - 3, w, 3).fillRect(x, y, 3, h).fillRect(x + w - 3, y, 3, h);
     fr.fillStyle(0x8a5a2a).fillRect(x + 3, y + 3, w - 6, 1).fillRect(x + 3, y + h - 4, w - 6, 1).fillRect(x + 3, y + 3, 1, h - 6).fillRect(x + w - 4, y + 3, 1, h - 6);
@@ -668,86 +685,90 @@ export class VillageScene extends Phaser.Scene {
       fr.fillStyle(0x9a9aa8).fillRect(rx, ry, 2, 2).fillStyle(0xd8d8e0).fillRect(rx, ry, 1, 1);
     }
     c.add(fr);
-    c.add(this.add.sprite(x + 14, y + 14, 'barkeeper_0').play('barkeeper'));
-    c.add(this.add.text(x + 26, y + 3, 'The Golden Tankard', { fontFamily: TITLE_FONT, fontSize: '16px', color: '#ffcc44' }));
-    c.add(this.add.text(x + 26, y + 20, '"One cup each. It warms you for the fight."', { ...FONT, color: '#e8c890' }));
-    c.add(this.add.text(x + w - 7, y + 6, `${walletValue(s.wallet)} rings`, { ...FONT, color: '#ffcc44' }).setOrigin(1, 0));
+    c.add(this.add.sprite(x + 14, y + 13, 'barkeeper_0').play('barkeeper'));
+    c.add(this.add.text(x + 26, y + 1, 'The Golden Tankard', { fontFamily: TITLE_FONT, fontSize: '16px', color: '#ffcc44' }));
+    c.add(this.add.text(x + w - 7, y + 4, `${walletValue(s.wallet)} rings`, { ...FONT, color: '#ffcc44' }).setOrigin(1, 0));
 
-    const mx0 = x + 8, my0 = y + 32, mw = w - 16, mh = 52;
-    const menu = this.add.graphics();
-    menu.fillStyle(0xc8a870).fillRect(mx0 - 1, my0 - 1, mw + 2, mh + 2);
-    menu.fillStyle(0xe9d9ae).fillRect(mx0, my0, mw, mh);
-    menu.fillStyle(0xd8c490).fillRect(mx0, my0, mw, 2).fillRect(mx0, my0 + mh - 2, mw, 2);
-    c.add(menu);
-    // The same life as the merchant's wares: the drinks are served one by one when you sit down, the picked
-    // mug bobs with a sparkle, the one in hand glows, and a bought one pops.
-    DRINK_ORDER.forEach((id, i) => {
-      const d = DRINKS[id];
-      const ry = my0 + 6 + i * 15;
-      const picked = i === this.sel;
-      if (picked) menu.fillStyle(0xd2b878).fillRect(mx0 + 2, ry - 3, mw - 4, 13);
-      const inHand = s.drink === id;
-      const ink = inHand ? '#2f6b1f' : walletValue(s.wallet) >= d.price ? '#3a2410' : '#a03020';
-      const row = this.add.container(0, 0);
-      const mug = this.add.container(mx0 + 9, ry + 3);
-      if (inHand) {
-        const glow = this.add.graphics().fillStyle(0xffcc44, 0.35).fillEllipse(0, 0, 16, 12).fillStyle(0xffe27a, 0.4).fillEllipse(0, 0, 10, 8);
-        mug.add(glow);
-        this.tweens.add({ targets: glow, alpha: 0.35, yoyo: true, repeat: -1, duration: 600 });
-      }
-      const icon = this.add.image(0, 0, 'mug');
-      mug.add(icon);
-      if (picked) {
-        icon.y = -1;
-        const served = this.dealCards ? 120 + DRINK_ORDER.length * 110 + 380 : 0;
-        this.tweens.add({ targets: icon, y: -3, yoyo: true, repeat: -1, duration: 500, delay: served, ease: 'Sine.easeInOut' });
-        mug.add(this.add.image(6, -6, 'sparkle'));
-      }
-      row.add(mug);
-      row.add(this.add.text(mx0 + 18, ry, `${picked ? '>' : ' '}${d.name}`, { ...FONT, color: '#3a2410' }));
-      row.add(this.add.text(mx0 + 70, ry, d.desc, { ...FONT, color: '#6b3a1a' }));
-      row.add(this.add.text(mx0 + mw - 5, ry, inHand ? 'IN HAND' : `${d.price} rings`, { ...FONT, color: ink }).setOrigin(1, 0));
-      c.add(row);
-      c.add(this.clickable(this.add.zone(mx0 + 2, ry - 3, mw - 4, 13).setOrigin(0), () => { this.sel = i; this.choose(); }, () => this.hoverPick(i)));
-      if (this.dealCards) {
-        row.setY(-8).setAlpha(0);
-        this.tweens.add({ targets: row, y: 0, alpha: 1, duration: 380, delay: 120 + i * 110, ease: 'Bounce.easeOut' });
-      }
-      if (i === this.popCard) {
-        this.tweens.add({ targets: mug, scale: 1.4, duration: 140, yoyo: true, ease: 'Quad.easeOut' });
-        for (let k = 0; k < 5; k++) {
-          const sp = this.add.image(mx0 + 9 + Phaser.Math.Between(-8, 8), ry + Phaser.Math.Between(-6, 6), 'sparkle');
-          c.add(sp);
-          this.tweens.add({ targets: sp, y: sp.y - 8, alpha: 0, duration: 600, delay: k * 60 });
-        }
-      }
-    });
-    this.dealCards = false;
-    this.popCard = -1;
-
-    const top = y + h - 18;
-    const counter = this.add.graphics();
-    counter.fillStyle(0x6b4a2b).fillRect(x + 168, top, w - 172, 14).fillStyle(0x8a6040).fillRect(x + 168, top, w - 172, 2).fillStyle(0x4a2e1a).fillRect(x + 168, top + 13, w - 172, 1);
-    c.add([this.add.image(x + 224, top, 'barrel').setOrigin(0.5, 1).setScale(1.6), this.add.image(x + 242, top, 'barrel').setOrigin(0.5, 1).setScale(1.6), counter]);
-    const mx = x + 192;
-    const my = top + 1;
-    const mug = this.add.image(mx, my, s.drink ? 'beer_full' : 'beer_spilled').setOrigin(0.5, 1);
+    // the keg on its stand at the end of the bar; its tap fills the glass when you buy
+    const kegX = x + w - 22;
+    const stand = this.add.graphics();
+    stand.fillStyle(0x3a2214).fillRect(kegX - 10, top - 10, 20, 10).fillStyle(0x6b4a2b).fillRect(kegX - 9, top - 9, 18, 8).fillStyle(0x8a6040).fillRect(kegX - 9, top - 9, 18, 1);
+    const keg = this.add.image(kegX, top - 10, 'barrel').setOrigin(0.5, 1).setScale(1.6);
+    const gx = x + w - 46, gy = top;
+    const tapY = top - 27;
+    const glass = this.add.image(gx, gy, s.drink ? 'beer_full' : 'beer_spilled').setOrigin(0.5, 1);
+    const pipe = this.add.graphics().fillStyle(0x3a2214).fillRect(gx + 3, tapY - 1, kegX - 8 - gx - 3, 4).fillStyle(0x9a9aa8).fillRect(gx + 3, tapY, kegX - 8 - gx - 3, 2);
+    const spout = () => tap.fillStyle(0x3a2214).fillRect(gx - 4, tapY - 1, 8, 4).fillStyle(0xb8b8c4).fillRect(gx - 3, tapY, 6, 2).fillStyle(0x3a2214).fillRect(gx - 2, tapY + 3, 3, 2);
     const tap = this.add.graphics();
-    c.add([tap, mug]);
+    spout();
+    c.add([stand, keg, pipe, tap, glass]);
     if (this.pour) {
       this.pour = false;
       const st = { f: 0 };
       const draw = () => {
-        if (!mug.active) return;
-        mug.setTexture(st.f < 0.55 ? 'beer_half' : 'beer_full');
-        tap.clear().fillStyle(0x6b4a2b).fillRect(mx - 7, my - 32, 10, 3);
-        if (st.f < 1) tap.fillStyle(0xd89a2a).fillRect(mx - 3, my - 29, 2, 29 - mug.height + 4);
+        if (!glass.active) return;
+        glass.setTexture(st.f < 0.55 ? 'beer_half' : 'beer_full');
+        tap.clear();
+        spout();
+        if (st.f < 1) tap.fillStyle(0xd89a2a).fillRect(gx - 1, tapY + 5, 2, gy - glass.height + 4 - tapY - 5);
       };
       const tw = this.tweens.add({ targets: st, f: 1, duration: 900, ease: 'Sine.easeOut', onUpdate: draw, onComplete: draw });
       c.once(Phaser.GameObjects.Events.DESTROY, () => tw.stop());
     }
-    if (this.note) c.add(this.add.text(x + 8, y + h - 14, this.note, { ...FONT, color: '#ffcc44', wordWrap: { width: 150 } }).setOrigin(0, 1));
-    this.keysLine(c, x + 8, y + h - 12, [['Click or W/S+Enter: buy'], ['E leave', () => this.closePanel()]]);
+
+    const money = walletValue(s.wallet);
+    const slot = 64;
+    const x0 = x + 26 + (w - 100) / 2 - slot;
+    const spots = DRINK_ORDER.map((_, i) => ({ x: Math.round(x0 + i * slot), y: top - 14 }));
+    DRINK_ORDER.forEach((id, i) => {
+      const d = DRINKS[id];
+      const picked = i === this.sel;
+      const inHand = s.drink === id;
+      const { x: ix, y: iy } = spots[i];
+      const ware = this.add.container(ix, iy);
+      const key = `drink_${id}`;
+      const ic = crisp(this.add.image(0, 0, wareArt(this, key)), 40);
+      const under = this.add.graphics();
+      if (inHand) {
+        under.fillStyle(0xffcc44, 0.18).fillEllipse(0, 2, 40, 34).fillStyle(0xffe27a, 0.22).fillEllipse(0, 2, 28, 24);
+        this.tweens.add({ targets: under, alpha: 0.4, yoyo: true, repeat: -1, duration: 600 });
+      } else under.fillStyle(0x000000, 0.35).fillEllipse(0, 14, 26, 6);
+      ware.add([under, ic]);
+      if (picked) {
+        ic.y = -3;
+        this.tweens.add({ targets: ic, y: -5, yoyo: true, repeat: -1, duration: 500, delay: this.dealCards ? DRINK_ORDER.length * 110 + 420 : 0, ease: 'Sine.easeInOut' });
+        ware.add(this.add.image(12, -14, 'sparkle'));
+      }
+      ware.add(priceTag(this, 25, { price: d.price, canPay: money >= d.price, sold: false, picked, tilt: i % 2 ? 0.06 : -0.06 }));
+      c.add(ware);
+      c.add(this.clickable(this.add.zone(ix, iy + 8, 44, 56), () => { this.sel = i; this.choose(); }, () => this.hoverPick(i)));
+      if (this.dealCards) {
+        ware.setY(iy - 40).setAlpha(0);
+        this.tweens.add({ targets: ware, y: iy, alpha: 1, duration: 420, delay: i * 110, ease: 'Bounce.easeOut' });
+      }
+      if (i === this.popCard) {
+        this.tweens.add({ targets: ware, scale: 1.18, duration: 140, yoyo: true, ease: 'Quad.easeOut' });
+        for (let k = 0; k < 6; k++) {
+          const sp = this.add.image(ix + Phaser.Math.Between(-16, 16), iy + Phaser.Math.Between(-16, 16), 'sparkle');
+          c.add(sp);
+          this.tweens.add({ targets: sp, y: sp.y - 10, alpha: 0, duration: 600, delay: k * 60 });
+        }
+      }
+    });
+
+    const id = DRINK_ORDER[this.sel];
+    if (id) {
+      const d = DRINKS[id];
+      const spineX = Phaser.Math.Clamp(spots[this.sel].x, x + BOOK_PAGE + 8, x + w - BOOK_PAGE - 8);
+      const fresh = this.bookShown !== this.sel || this.dealCards;
+      const stats = [d.desc, '', ...(s.drink === id ? ['In hand.'] : ['For your', 'next fight.'])].join('\n');
+      c.add(shopBook(this, spineX, y + 24 + BOOK_H / 2, { name: d.name, kind: 'DRINK', kindColor: '#a0700a', pic: `drink_${id}`, stats }, fresh, this.dealCards ? DRINK_ORDER.length * 110 + 300 : 0));
+      this.bookShown = this.sel;
+    }
+    this.dealCards = false;
+    this.popCard = -1;
+    if (this.note) this.noteLine(c, x, y, w, h);
+    this.keysLine(c, x + 8, y + h - 11, [['Click or A/D+Enter: buy'], ['E leave', () => this.closePanel()]]);
     this.panel = c;
   }
 
