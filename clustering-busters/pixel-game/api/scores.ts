@@ -1,7 +1,8 @@
 // The leaderboard API (a Vercel Function; the site is public, so these checks are the only guard).
 //
-//   GET  /api/scores                   -> { top, total, first: { top, total } }
-//   POST /api/scores { nick, timeMs }  -> the same + rank, and firstRank when it was your first win
+//   GET  /api/scores                           -> { top, total, first: { top, total } }
+//   GET  /api/scores?run=new                   -> { ticket }   (a fight starts by asking for one)
+//   POST /api/scores { nick, timeMs, ticket }  -> the same + rank, and firstRank when it was your first win
 //
 // Two boards from the one table: `top` is the fastest run of everyone (every run counts), `first`
 // is each player's first win only (src/game/leaderboard.ts, buildBoards).
@@ -13,6 +14,7 @@
 // because anything sent from a browser can be faked.
 // '.js', not '.ts': Vercel compiles this function to JavaScript but keeps the import path as written
 import { buildBoards, cleanNick, validTime, type Run } from '../src/game/leaderboard.js';
+import { checkTicket, issueTicket } from '../src/game/ticket.js';
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -52,7 +54,17 @@ async function allRuns(): Promise<Run[]> {
   }
 }
 
-export async function GET(): Promise<Response> {
+// Prefer a dedicated SCORE_TICKET_SECRET; the service-role key is a server-only fallback so tickets work without new config.
+const ticketSecret = () => process.env.SCORE_TICKET_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+
+// GET ?run=new hands out a signed run ticket (src/game/ticket.ts). The game asks for one when a fight starts and
+// sends it back with the win; without this branch the game never gets a ticket and never posts a win.
+export async function GET(request: Request): Promise<Response> {
+  if (new URL(request.url).searchParams.get('run') === 'new') {
+    const secret = ticketSecret();
+    if (!secret) return json({ error: 'The leaderboard is offline.' }, 503);
+    return json({ ticket: await issueTicket(secret) });
+  }
   try {
     return json(buildBoards(await allRuns()));
   } catch (e) {
@@ -64,14 +76,20 @@ export async function GET(): Promise<Response> {
 export async function POST(request: Request): Promise<Response> {
   const raw = await request.text();
   if (raw.length > 512) return json({ error: 'Too big.' }, 413);
-  let body: { nick?: unknown; timeMs?: unknown };
+  let body: { nick?: unknown; timeMs?: unknown; ticket?: unknown };
   try { body = JSON.parse(raw); } catch { return json({ error: 'Not JSON.' }, 400); }
   const nick = cleanNick(body.nick);
   if (!nick) return json({ error: 'Pick a name of 2-14 letters or digits.' }, 400);
   if (!validTime(body.timeMs)) return json({ error: 'That time is not possible.' }, 400);
   const timeMs = body.timeMs;
+  const secret = ticketSecret();
+  if (!secret) return json({ error: 'The leaderboard is offline.' }, 503);
+  const run = await checkTicket(secret, body.ticket, timeMs);
+  if (!run.ok) return json({ error: run.why }, 400);
   try {
-    const saved = await db('scores', { method: 'POST', body: JSON.stringify({ nick, time_ms: timeMs }), headers: { Prefer: 'return=representation' } });
+    // run_id is unique in the table, so one ticket can post one score.
+    const saved = await db('scores', { method: 'POST', body: JSON.stringify({ nick, time_ms: timeMs, run_id: run.runId }), headers: { Prefer: 'return=representation' } });
+    if (saved.status === 409) return json({ error: 'That run is already on the board.' }, 409);
     if (!saved.ok) throw new Error(`insert: ${saved.status}`);
     const [row] = (await saved.json()) as { id: number }[];
     return json(buildBoards(await allRuns(), Number(row?.id)));
