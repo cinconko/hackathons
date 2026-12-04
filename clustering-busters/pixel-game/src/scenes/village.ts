@@ -21,6 +21,7 @@ import { Tutorial } from '../tutorial';
 import { achieve } from '../achievements';
 import { triedAll } from '../game/achievements';
 import { VILLAGE_LEVELS } from '../game/rules';
+import { sayLine, stopVoice } from '../voice';
 import { FLOOR_PATCH, makeShopTextures, shopFloor, shopFloorArt } from '../merchantShops';
 import { CHIMNEYS, villageGround } from '../villageArt';
 
@@ -242,7 +243,7 @@ export class VillageScene extends Phaser.Scene {
     this.refreshHand();
     if (hasWeapon(loadout(save.inventory).weapons) && !save.handRevealed) this.revealHand = true;
     else if (this.hand.visible || hasWeapon(loadout(save.inventory).weapons)) { this.hand.show(); this.refreshHand(); }
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => hideHandArt());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { hideHandArt(); stopVoice(); });
     this.levelHud = {
       g: this.add.graphics().setDepth(950),
       name: this.add.text(PLAY.x + PLAY.width - 4, PLAY.y + 2, '', { ...FONT, color: '#ffffff' }).setOrigin(1, 0).setDepth(950),
@@ -1055,6 +1056,7 @@ export class VillageScene extends Phaser.Scene {
     let n = 0;
     d.text.setText('');
     d.typing?.remove();
+    sayLine(this, line);
     d.typing = this.time.addEvent({ delay: 22, repeat: line.length - 1, callback: () => { n++; d.text.setText(line.slice(0, n)); if (n >= line.length) d.typing = null; } });
   }
 
@@ -1069,6 +1071,7 @@ export class VillageScene extends Phaser.Scene {
     if (d.i < d.lines.length) { this.typeLine(); return; }
     d.box.destroy();
     this.dialog = null;
+    stopVoice();
     this.npcs.forEach((n) => n.walk?.resume());
     d.onClose?.();
   }
