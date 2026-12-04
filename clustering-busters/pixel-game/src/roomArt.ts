@@ -96,10 +96,8 @@ export function paintExit(g: G, at: { x: number; y: number }, open: boolean) {
   }
 }
 
-const FISH = 0xa7c4d4;
-const FISH_DARK = 0x5188af;
 
-/** The fisherman's table (cloth in the room's colour) and his bucket of fish: always there. */
+/** The merchant's table (cloth in the room's colour) and his barrel of goods: always there. */
 export function paintStall(g: G, cloth: number) {
   const k = kit(g);
   const { px, block } = k;
@@ -112,17 +110,15 @@ export function paintStall(g: G, cloth: number) {
   px(0xffffff, x - 14, y, 29, 1, 0.18);
   for (let i = 0; i < 29; i += 3) px(GOLDT.m, x - 14 + i, y + 4, 1, 1);
   const b = STALL.bucket;
-  bucket(k, b.x, b.y);
-  px(FISH, b.x - 2, b.y - 8, 1, 3); px(FISH_DARK, b.x - 3, b.y - 9, 3, 1);
-  px(FISH, b.x + 2, b.y - 7, 1, 2); px(FISH_DARK, b.x + 1, b.y - 8, 3, 1);
+  goodsBarrel(k, b.x, b.y);
 }
 
-/** What he lays on the table while he is here: a fish and the four things he sells. */
+/** What he lays on the table while he is here: a little pile of gold and the four things he sells. */
 export function paintWares(g: G) {
   const px = (c: number, x: number, y: number, w = 1, h = 1) => g.fillStyle(c).fillRect(Math.round(x), Math.round(y), w, h);
   const { x, y } = STALL.table;
   const top = y - 5;
-  px(FISH, x - 12, top + 1, 5, 2); px(FISH_DARK, x - 12, top + 2, 5, 1); px(OUT, x - 11, top + 1, 1, 1); px(FISH, x - 7, top, 1, 1); px(FISH, x - 7, top + 3, 1, 1);
+  px(OUT, x - 13, top, 7, 4); px(OUT, x - 11, top - 1, 3, 1); px(GOLD, x - 12, top + 1, 5, 2); px(GOLD, x - 11, top, 3, 1); px(0xffffff, x - 11, top, 1, 1);
   px(OUT, x - 4, top - 2, 3, 5); px(0xd83a3a, x - 3, top - 1, 1, 3); px(BONE, x - 3, top - 3, 1, 1);
   px(OUT, x, top - 4, 4, 7); px(0xd83a3a, x + 1, top - 3, 2, 5); px(0xff8a8a, x + 1, top - 3, 1, 1); px(BONE, x + 1, top - 5, 2, 1);
   px(OUT, x + 5, top, 5, 3); px(0x8a8a94, x + 6, top, 3, 2);
@@ -162,9 +158,11 @@ function tub(k: Kit, x: number, y: number, w: number, h: number) {
   return { l, t };
 }
 
-function bucket(k: Kit, x: number, y: number) {
+/** A lidded barrel with a few coins on the lid. */
+function goodsBarrel(k: Kit, x: number, y: number) {
   const { l, t } = tub(k, x, y, 11, 9);
-  k.px(WOOD_T.s, l + 1, t + 1, 9, 1); k.px(0x2d6fa3, l + 2, t + 1, 7, 1);
+  k.px(WOOD_T.s, l + 2, t, 7, 1); k.px(WOOD_T.l, l + 3, t, 3, 1);
+  k.px(DARK, l + 3, t - 1, 3, 1); k.px(GOLD, l + 3, t - 2, 2, 1); k.px(GOLD, l + 6, t - 1, 2, 1);
 }
 
 /** Wooden props in the village kit style. Returns false for props it does not draw. */
