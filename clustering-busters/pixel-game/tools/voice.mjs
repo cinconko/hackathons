@@ -7,7 +7,7 @@
 //   npm run voices -- voice_brann_tip_2              record just these
 //
 // The key can also live in pixel-game/.env.local (git-ignored) as ELEVENLABS_API_KEY=...; it is never printed.
-// VOICE_ID=... picks another voice; by default the account's voice named "Brian" is used.
+// VOICE_ID=... picks another voice; the default is Brian, by his fixed ID (no voice-listing permission needed).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,15 +28,8 @@ function apiKey() {
   process.exit(1);
 }
 
-async function brian(key) {
-  if (process.env.VOICE_ID) return process.env.VOICE_ID;
-  const res = await fetch(`${API}/voices`, { headers: { 'xi-api-key': key } });
-  if (!res.ok) throw new Error(`voices: ${res.status} ${await res.text()}`);
-  const { voices } = await res.json();
-  const v = voices.find((x) => x.name.split(/[\s-]/)[0].toLowerCase() === 'brian');
-  if (!v) throw new Error('No voice named "Brian" on this account; set VOICE_ID.');
-  return v.voice_id;
-}
+/** ElevenLabs' built-in voice "Brian", the one Brann's intro lines use. VOICE_ID=... picks another. */
+const BRIAN = 'nPczCjzI2devNBz1zQrb';
 
 const args = process.argv.slice(2);
 const force = args.includes('--force');
@@ -45,7 +38,7 @@ const unknown = only.filter((k) => !(k in BRANN_LINES));
 if (unknown.length) { console.error(`Not one of Brann's lines: ${unknown.join(', ')}`); process.exit(1); }
 
 const key = apiKey();
-const voice = await brian(key);
+const voice = process.env.VOICE_ID || BRIAN;
 let made = 0;
 for (const [name, text] of Object.entries(BRANN_LINES)) {
   if (only.length && !only.includes(name)) continue;
