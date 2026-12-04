@@ -1196,7 +1196,7 @@ export class PlayScene extends Phaser.Scene {
         this.sold = new Set();
         this.fisher.setVisible(true).setAlpha(0);
         this.tweens.add({ targets: [this.fisher, ...this.bobber], alpha: 1, duration: 300 });
-        this.banner('THE FISHERMAN IS HERE', 'Go to the pond, press E');
+        this.banner('THE MERCHANT IS HERE', 'Go to his table, press E');
       } else {
         this.tweens.add({ targets: [this.fisher, ...this.bobber], alpha: 0, duration: 300, onComplete: () => this.fisher.setVisible(false) });
       }
@@ -1291,8 +1291,8 @@ export class PlayScene extends Phaser.Scene {
     bg.fillStyle(0x2d6fa3).fillRect(x, y, w, 1).fillRect(x, y + h - 1, w, 1).fillRect(x, y, 1, h).fillRect(x + w - 1, y, 1, h);
     c.add(bg);
     c.add(this.add.image(x + 11, y + 11, 'fisher'));
-    c.add(this.add.text(x + 22, y + 4, "THE FISHERMAN'S CATCH", { ...FONT, color: '#ffcc44' }));
-    c.add(this.add.text(x + 22, y + 13, this.shopNote || '"Fresh from the pond. Rings only."', { ...FONT, color: this.shopNote ? '#ffcc44' : '#9fd3ff' }));
+    c.add(this.add.text(x + 22, y + 4, "THE MERCHANT'S WARES", { ...FONT, color: '#ffcc44' }));
+    c.add(this.add.text(x + 22, y + 13, this.shopNote || '"Fresh stock. Rings only."', { ...FONT, color: this.shopNote ? '#ffcc44' : '#9fd3ff' }));
     const money = R.walletValue(this.wallet);
     c.add(this.add.text(x + w - 6, y + 4, `${money} rings`, { ...FONT, color: '#ffcc44' }).setOrigin(1, 0));
     const n = this.stock.length;
@@ -1515,7 +1515,7 @@ export class PlayScene extends Phaser.Scene {
     }
     const here = this.visit > 0;
     const secs = Math.ceil((here ? R.msUntilRetailerLeaves(this.fightMs) : R.msUntilRetailer(this.fightMs)) / 1000);
-    this.texts.retailer.setText(this.bossDead ? '' : here ? `Fisher here ${secs}s` : `Fisher in ${secs}s`);
+    this.texts.retailer.setText(this.bossDead ? '' : here ? `Merchant here ${secs}s` : `Merchant in ${secs}s`);
   }
 
   // The fisherman's table: always in the room; his wares lie on it only while he is here (they fade with him).

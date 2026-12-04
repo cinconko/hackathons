@@ -51,7 +51,7 @@ page lists the music and sound effects. The browser console also prints a table 
   Any projectile gets a cast flash / hit burst just by adding those two files.
   Fireball, Freeze, Health suck and Poison use potions as their icon and card (`art/Spells/*_potion.png`,
   `art/Supplies/health_potion.png`).
-- **Supplies**: `supply_<id>` shows next to it in the fisherman's shop (`supply_potion` = the health potion).
+- **Supplies**: `supply_<id>` shows next to it in the fight merchant's shop (`supply_potion` = the health potion).
 - **No spaces in file names**: `fireball held.png` is skipped. Use `_` (`fireball_held.png`).
 - **Big source art goes in `art/`, not here**: everything in `public/` ships to players.
 - PNG or WebP for images; OGG first for sound, with an MP3 copy if it must play in Safari.
@@ -92,7 +92,7 @@ changes. **M** mutes everything (remembered).
 | `block` | the shield stops a hit |
 | `spell` | casting a special |
 | `ring` | picking up a ring |
-| `buy` | buying at the merchant, the bar or the fisherman |
+| `buy` | buying at the merchant, the bar or the fight's merchant |
 | `stage` | Mossback enters a new stage |
 | `victory` | Mossback falls |
 | `door` | the hidden door opens, a chest opens |
