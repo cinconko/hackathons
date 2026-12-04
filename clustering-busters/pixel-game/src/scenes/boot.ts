@@ -11,6 +11,7 @@ import { crackPoints, shardPixels, THROWN_RING, thrownRingKey, thrownRingPixels 
 import { pondTile, WATER_SIZE } from '../waterArt';
 import { FOE_FRAMES, foeImage, type FoeLook } from '../foeArt';
 import { loadSave, updateSave } from '../save';
+import { BRANN, BRANN_IDLE, breathFrame, liftFrame } from '../npcFrames';
 
 const BOSS_W = 32;
 const BOSS_H = 35;
@@ -473,6 +474,7 @@ export class BootScene extends Phaser.Scene {
     for (const r of ROBES) {
       if (this.textures.exists(`merchant_${r}_0`) && this.textures.exists(`merchant_${r}_1`)) anim(`merchant_${r}`, [[`merchant_${r}_0`, 1800], [`merchant_${r}_1`, 600]]);
     }
+    this.brannFrames(anim);
     anim('cart', [['cart_0', 160], ['cart_1', 160]]);
     anim('cart_up', [['cartb_0', 170], ['cartb_1', 170]]);
     anim('cart_down', [['cartf_0', 170], ['cartf_1', 170]]);
@@ -557,6 +559,17 @@ export class BootScene extends Phaser.Scene {
     c.getContext('2d')!.putImageData(img, 0, 0);
     this.textures.addCanvas(key, c);
     if (fromFile) mediaStatus.fromFiles.add(key);
+  }
+
+  // Sergeant Brann's idle (src/npcFrames.ts): a breath and a spear stamp, made from his one team drawing.
+  // Only for that drawing's size; the placeholder stands still.
+  private brannFrames(anim: (key: string, frames: [string, number][]) => void) {
+    if (!this.textures.exists('sergeant')) return;
+    const { w, h, data } = this.pixels('sergeant');
+    if (w !== BRANN.w || h !== BRANN.h) return;
+    this.addPixels('sergeant_breath', new ImageData(breathFrame(data.data, w, h, BRANN.legsFrom), w, h));
+    this.addPixels('sergeant_lift', new ImageData(liftFrame(data.data, w, h, BRANN.spearFrom), w, h));
+    anim('sergeant_idle', BRANN_IDLE.map(([k, ms]) => [k, ms] as [string, number]));
   }
 
   // Mossback's hounds and gang: painted from src/foeArt.ts unless a sprite file of the same key exists.
