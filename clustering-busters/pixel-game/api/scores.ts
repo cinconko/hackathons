@@ -21,8 +21,24 @@ declare const process: { env: Record<string, string | undefined> };
 /** The team's Supabase project (msabzdidcwxmcfwcmvqz). Not a secret: without the key it opens nothing. */
 const DEFAULT_SUPABASE_URL = 'https://msabzdidcwxmcfwcmvqz.supabase.co';
 
+/**
+ * The itch.io build runs on itch's own domain and calls this API across origins (itch.html sets
+ * RINGFALL_API), so every answer allows any origin. No cookies are involved; the run tickets are the guard.
+ */
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Max-Age': '86400',
+};
+
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS } });
+
+/** The browser's preflight: the game sends Content-Type: application/json, which a cross-origin call must ask about first. */
+export function OPTIONS(): Response {
+  return new Response(null, { status: 204, headers: CORS });
+}
 
 function db(path: string, init: RequestInit & { count?: boolean } = {}) {
   const url = process.env.SUPABASE_URL ?? DEFAULT_SUPABASE_URL;
